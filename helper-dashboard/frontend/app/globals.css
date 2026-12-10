@@ -1,0 +1,332 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+ * Design tokens — light theme on :root, dark theme on :root[data-theme="dark"].
+ *
+ * Every color is an R G B triplet so Tailwind opacity modifiers work
+ * (rgb(var(--x) / <alpha-value>)). Chart code never hardcodes hex: it
+ * resolves these variables at runtime (lib/chart-theme.ts) and only keeps
+ * hex fallbacks for SSR.
+ *
+ * Grammar:
+ *   - accent (blue)             = interactive / focus, never a data color
+ *   - ok / warn / danger / info = STATUS meaning only (threshold breach,
+ *                                 alerts, connection state)
+ *   - data-1..6                 = series / vital colors (teal, violet,
+ *                                 indigo, sky, fuchsia, slate). HR -> data-1,
+ *                                 SpO2 -> data-2, rSO2 -> data-3.
+ * The theme attribute is set before first paint by the inline script in
+ * app/layout.tsx (localStorage "hd.theme" or prefers-color-scheme).
+ *
+ * Interaction states already have an established convention — reuse it,
+ * don't add parallel tokens: `hover:bg-surface-2` (list/menu rows),
+ * `hover:brightness-110` + `active:brightness-95` (accent primary button),
+ * `active:bg-surface-3` (secondary/ghost button press), `bg-accent/10
+ * text-accent` (selected/checked, e.g. the active time-range pill). See
+ * components/ui/Button.tsx and TimeRangeControls.tsx. `--shadow-hover`
+ * below is the one interaction token that was actually missing (no card
+ * anywhere lifts on hover today).
+ * ------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+
+  /* background tiers */
+  --canvas: 245 247 250; /* #f5f7fa page ground */
+  --surface: 255 255 255; /* #ffffff card */
+  --surface-2: 241 244 248; /* #f1f4f8 raised / hover */
+  --surface-3: 230 235 242; /* #e6ebf2 chips, inputs */
+
+  /* lines */
+  --edge: 217 224 234; /* #d9e0ea subtle border (1.33:1 on surface) */
+  --edge-strong: 184 196 211; /* #b8c4d3 emphasized border */
+  --grid: 231 236 242; /* #e7ecf2 chart gridlines */
+
+  /* text tiers */
+  --ink: 15 23 42; /* #0f172a primary (17.9:1) */
+  --ink-dim: 71 85 105; /* #475569 secondary (7.6:1) */
+  --ink-faint: 89 106 128; /* #596a80 captions (5.5:1 on surface, 4.6:1 on surface-3) */
+
+  /* interactive */
+  --accent: 37 99 235; /* #2563eb */
+  --accent-ink: 255 255 255; /* text on accent */
+  --focus: 37 99 235; /* focus ring */
+
+  /* status — meaning only */
+  --ok: 21 128 61; /* #15803d */
+  --warn: 180 83 9; /* #b45309 */
+  --danger: 220 38 38; /* #dc2626 */
+  --info: 71 85 105; /* #475569 blue-gray */
+
+  /* data palette — never green/amber/red */
+  --data-1: 15 118 110; /* #0f766e teal   (HR) */
+  --data-2: 124 58 237; /* #7c3aed violet (SpO2) */
+  --data-3: 67 56 202; /* #4338ca indigo (rSO2) */
+  --data-4: 3 105 161; /* #0369a1 sky */
+  --data-5: 162 28 175; /* #a21caf fuchsia */
+  --data-6: 100 116 139; /* #64748b slate */
+
+  /* shape */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 1px rgb(15 23 42 / 0.03);
+  --shadow-hover: 0 4px 12px rgb(15 23 42 / 0.1), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-pop: 0 8px 24px rgb(15 23 42 / 0.14), 0 2px 6px rgb(15 23 42 / 0.08);
+
+  /* type */
+  --font-sans: Inter, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei",
+    system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    "Courier New", monospace;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* background tiers — Grafana dark theme, verified values: canvas
+   * #111217, panel/page-primary #181b1f, secondary/elevated (hover, chips,
+   * inputs) #22252b. Grafana has no separate 4th tier, so surface-3 reuses
+   * the secondary value instead of inventing a new one. */
+  --canvas: 17 18 23; /* #111217 page ground */
+  --surface: 24 27 31; /* #181b1f panel/card */
+  --surface-2: 34 37 43; /* #22252b raised / hover */
+  --surface-3: 34 37 43; /* #22252b chips, inputs — same tier as surface-2 */
+
+  /* lines — Grafana's real border tokens are rgba(204, 204, 220, alpha)
+   * overlays (weak .12 / medium .20 / strong .30) so one line reads
+   * consistently over every background layer. This file's tokens must stay
+   * opaque "R G B" triplets (see the grammar note above: Tailwind reads
+   * them as `rgb(var(--x) / <alpha-value>)`, which breaks if the variable
+   * itself contains an rgba() string), so each tier below is that same
+   * rgba() pre-composited over the panel background (--surface, #181b1f)
+   * into its opaque equivalent — the alpha math is the source of truth,
+   * not the resulting hex. */
+  --edge: 60 62 69; /* #3c3e45 = rgba(204,204,220,.20) over #181b1f — medium */
+  --edge-strong: 78 80 88; /* #4e5058 = rgba(204,204,220,.30) over #181b1f — strong */
+  --grid: 46 48 54; /* #2e3036 = rgba(204,204,220,.12) over #181b1f — weak */
+
+  /* text tiers — Grafana text.primary is rgb(204,204,220); secondary and
+   * disabled are rgba(204,204,220, .65/.61) overlays, pre-composited over
+   * #181b1f for the same reason as the border tokens above. */
+  --ink: 204 204 220; /* rgb(204,204,220) primary */
+  --ink-dim: 141 142 154; /* #8d8e9a = rgba(204,204,220,.65) over #181b1f — secondary */
+  --ink-faint: 134 135 146; /* #868792 = rgba(204,204,220,.61) over #181b1f — disabled */
+
+  /* Grafana gives two shades per accent/status color: "main" (fill) and
+   * "text" (a brighter shade of the same hue, meant for text/icons on a
+   * dark surface). This token set only has one variable per color, and
+   * grep across the codebase shows it is used mostly as literal text/icon
+   * color (text-ok, text-accent, ...), with fills only ever applied at low
+   * opacity (bg-ok/10, bg-accent/30, ...) — so each variable below takes
+   * the brighter "text" shade for legibility; the "main" shade is noted
+   * for reference but intentionally unused here. */
+  --accent: 61 113 217; /* #3d71d9 Grafana accent "main" */
+  --accent-ink: 255 255 255; /* #ffffff Grafana text.maxContrast — text drawn on the accent fill */
+  --focus: 61 113 217; /* tracks --accent */
+
+  --ok: 108 207 142; /* #6ccf8e Grafana success "text" (main #1a7f4b unused, see note above) */
+  --warn: 251 173 55; /* #fbad37 Grafana warning "text" (main #ff9900 unused, see note above) */
+  --danger: 255 82 134; /* #ff5286 Grafana error "text" (main #d10e5c unused, see note above) */
+  --info: 147 167 196; /* #93a7c4 blue-gray — unchanged, not part of this pass */
+
+  --data-1: 45 212 191; /* #2dd4bf teal */
+  --data-2: 167 139 250; /* #a78bfa violet */
+  --data-3: 129 140 248; /* #818cf8 indigo */
+  --data-4: 56 189 248; /* #38bdf8 sky */
+  --data-5: 232 121 249; /* #e879f9 fuchsia */
+  --data-6: 148 163 184; /* #94a3b8 slate */
+
+  /* Grafana classic reads as flat and compact, not card-rounded — a
+   * near-square 2px radius everywhere, dark theme only. */
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-lg: 2px;
+
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-hover: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 6px 16px rgb(0 0 0 / 0.45),
+    0 2px 5px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+html,
+body {
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+#__next,
+body > div {
+  height: 100%;
+}
+
+/* Visible, consistent keyboard focus (2px accent ring, non-text 3:1+). */
+:focus-visible {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Cards + numerals. The card root is a size container so the primary
+ * numeral scales with the CARD width (28-40px), not the viewport.
+ * ------------------------------------------------------------------------- */
+.hd-card {
+  container-type: inline-size;
+}
+
+.stat-numeral {
+  font-size: clamp(1.75rem, 9cqi, 2.5rem);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+@supports not (font-size: 1cqi) {
+  .stat-numeral {
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Dashboard grid (Phase 2 — react-grid-layout, DashboardGrid.tsx).
+ *   >= 768px : react-grid-layout's own absolutely-positioned
+ *              `.react-grid-item` elements carry `.dash-cell`; geometry
+ *              comes entirely from RGL's inline style, not CSS grid.
+ *   <  768px : DashboardGrid renders a plain single-column stack instead
+ *              of mounting react-grid-layout at all (`.dash-stack`) — a
+ *              deliberate app choice, not a claimed Grafana breakpoint.
+ *              Each `.dash-cell` gets an explicit inline height
+ *              (h * row_height) so it keeps its desktop size ratio.
+ * ------------------------------------------------------------------------- */
+.dash-cell {
+  min-width: 0;
+}
+
+.dash-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (max-width: 639.98px) {
+  .dash-stack {
+    gap: 0.5rem;
+  }
+}
+
+/* Panel title row (WidgetFrame.tsx) doubles as the react-grid-layout
+ * draggableHandle target. Only a grab affordance on the editable ("/")
+ * grid — the read-only evaluator render (dashboard/[id]) never sets
+ * `.dash-rgl--editable`, so its title rows keep the default cursor. */
+.dash-rgl--editable .dash-drag-handle {
+  cursor: grab;
+}
+
+.dash-rgl--editable .dash-drag-handle:active {
+  cursor: grabbing;
+}
+
+/* Restyle react-grid-layout's own drag placeholder / resize handle
+ * (react-grid-layout/css/styles.css, react-resizable/css/styles.css)
+ * to use existing tokens instead of the library's hardcoded defaults. */
+.dash-rgl .react-grid-item.react-grid-placeholder {
+  background: rgb(var(--accent) / 0.14);
+  border: 1px dashed rgb(var(--accent) / 0.6);
+  border-radius: var(--radius-sm);
+}
+
+.dash-rgl .react-resizable-handle {
+  opacity: 0.55;
+}
+
+.dash-rgl .react-grid-item:hover > .react-resizable-handle {
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .dash-rgl .react-resizable-handle {
+  filter: invert(1) brightness(1.6);
+}
+
+/* ---------------------------------------------------------------------------
+ * Skeleton shimmer (Skeleton primitive). Static under reduced motion.
+ * ------------------------------------------------------------------------- */
+.hd-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--surface-3));
+}
+
+.hd-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(var(--surface) / 0.6),
+    transparent
+  );
+  animation: hd-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes hd-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes hd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hd-spin {
+  animation: hd-spin 0.9s linear infinite;
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion: short, subtle, and fully disabled on request.
+ * ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hd-skeleton::after {
+    display: none;
+  }
+}
+
+/* Quiet scrollbars in both themes. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--edge-strong)) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(var(--edge-strong));
+  border-radius: 4px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}

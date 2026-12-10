@@ -1,0 +1,3140 @@
+{% extends "base.html" %}
+
+{% block title %}醫療數值詳情 - 影片螢幕數字抓取系統{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .details-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .details-header h2 {
+        color: #333;
+        font-size: 1.8em;
+        margin: 0;
+    }
+
+    .btn-back {
+        background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.95em;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-back:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(108, 117, 125, 0.3);
+    }
+
+    .video-info {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 25px;
+    }
+
+    .video-info h3 {
+        color: #333;
+        margin-bottom: 15px;
+        font-size: 1.2em;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+    }
+
+    @media (max-width: 600px) {
+        .info-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .info-item {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .info-label {
+        color: #666;
+        font-size: 0.85em;
+        margin-bottom: 5px;
+    }
+
+    .info-value {
+        color: #333;
+        font-weight: 600;
+        font-size: 1em;
+    }
+
+    .controls-section {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .histogram-toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+
+    .histogram-toggle input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+
+    .histogram-toggle label {
+        font-size: 1.1em;
+        font-weight: 600;
+        color: #333;
+        cursor: pointer;
+    }
+
+    .medical-values-container {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .medical-values-list {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+        width: 100%;
+    }
+
+    .medical-value-item {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .medical-value-item:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        border-color: #4facfe;
+    }
+
+    .medical-value-item h3 {
+        color: #333;
+        margin-bottom: 12px;
+        font-size: 1.1em;
+    }
+
+    .medical-value-item .values {
+        margin-bottom: 12px;
+    }
+
+    .medical-value-item .values span {
+        display: inline-block;
+        background: #e3f2fd;
+        color: #1976d2;
+        padding: 5px 10px;
+        border-radius: 4px;
+        margin: 3px;
+        font-size: 0.9em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    .medical-value-item .values span:hover {
+        background: #bbdefb;
+    }
+
+    .medical-value-item .values span.gt-wrong {
+        background: #ffebee;
+        color: #c62828;
+        box-shadow: inset 0 0 0 2px #e53935;
+    }
+
+    .medical-value-item .values span.gt-correct {
+        box-shadow: inset 0 0 0 1px #81c784;
+    }
+
+    .gt-compare-wrap {
+        margin: 8px 0;
+    }
+
+    .gt-compare-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid #ccc;
+        background: #f5f5f5;
+        color: #555;
+        font-size: 0.85em;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .gt-compare-toggle.is-correct {
+        border-color: #81c784;
+        background: #e8f5e9;
+        color: #2e7d32;
+    }
+
+    .gt-compare-toggle.is-wrong {
+        border-color: #e57373;
+        background: #ffebee;
+        color: #c62828;
+    }
+
+    .gt-compare-caret {
+        display: inline-block;
+        transition: transform 0.15s;
+    }
+
+    .gt-compare-toggle.is-open .gt-compare-caret {
+        transform: rotate(180deg);
+    }
+
+    .gt-compare.hidden {
+        display: none;
+    }
+
+    .gt-compare {
+        margin: 8px 0 10px;
+        padding: 8px 10px;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        background: #fafafa;
+        font-size: 0.85em;
+    }
+
+    .gt-compare-title {
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .gt-compare-row {
+        display: grid;
+        grid-template-columns: 18px minmax(80px, 1fr) minmax(50px, auto) minmax(90px, 1.4fr);
+        gap: 6px;
+        align-items: baseline;
+        padding: 3px 4px;
+        border-radius: 4px;
+    }
+
+    .gt-compare-row.is-wrong {
+        background: #ffebee;
+    }
+
+    .gt-compare-row.is-wrong .gt-compare-icon,
+    .gt-compare-row.is-wrong .gt-compare-actual {
+        color: #c62828;
+        font-weight: 700;
+    }
+
+    .gt-compare-row.is-correct .gt-compare-icon {
+        color: #2e7d32;
+    }
+
+    .gt-compare-row.is-neutral {
+        color: #888;
+    }
+
+    .gt-compare-label,
+    .gt-compare-actual,
+    .gt-compare-result {
+        word-break: break-word;
+    }
+
+    .gt-compare-ok {
+        color: #2e7d32;
+    }
+
+    .gt-compare-expected {
+        color: #1b5e20;
+    }
+
+    .gt-compare-note {
+        color: #888;
+        padding: 3px 4px;
+    }
+
+    .stats-tabs {
+        display: flex;
+        gap: 6px;
+        margin-top: 20px;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .stats-tabs.hidden {
+        display: none;
+    }
+
+    .stats-tab {
+        padding: 8px 16px;
+        border: 1px solid #dee2e6;
+        border-bottom: none;
+        border-radius: 8px 8px 0 0;
+        background: #f5f5f5;
+        color: #555;
+        font-weight: 600;
+        cursor: pointer;
+        margin-bottom: -2px;
+    }
+
+    .stats-tab.is-active {
+        background: #fff;
+        color: #1565c0;
+        border-color: #90caf9;
+        border-bottom: 2px solid #fff;
+    }
+
+    .gt-pane {
+        margin-top: 15px;
+    }
+
+    .gt-pane-meta {
+        font-size: 0.85em;
+        color: #555;
+        margin-bottom: 12px;
+        line-height: 1.6;
+    }
+
+    .gt-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 12px;
+        margin-bottom: 15px;
+    }
+
+    .gt-metric {
+        background: #e3f2fd;
+        border-left: 5px solid #1976d2;
+        border-radius: 8px;
+        padding: 12px;
+    }
+
+    .gt-metric-label {
+        font-size: 0.85em;
+        color: #555;
+    }
+
+    .gt-metric-value {
+        font-size: 1.4em;
+        font-weight: bold;
+        color: #0d47a1;
+    }
+
+    .gt-metric-sub {
+        font-size: 0.75em;
+        color: #666;
+        margin-top: 4px;
+    }
+
+    .gt-section {
+        margin-top: 12px;
+    }
+
+    .gt-section summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: #333;
+        padding: 6px 0;
+    }
+
+    .gt-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85em;
+        margin-top: 6px;
+    }
+
+    .gt-table th,
+    .gt-table td {
+        border: 1px solid #e0e0e0;
+        padding: 6px 8px;
+        text-align: left;
+    }
+
+    .gt-table th {
+        background: #f5f5f5;
+    }
+
+    .gt-status-wrong { color: #c62828; font-weight: 600; }
+    .gt-status-missing { color: #ef6c00; font-weight: 600; }
+
+    .corrected-text {
+        color: #ff0000 !important; /* 強制使用紅色 */
+        font-weight: bold;
+        margin-left: 8px;
+    }
+
+    .original-text {
+        color: inherit;
+        text-decoration: none !important; /* 確保沒有刪除線 */
+        opacity: 1 !important; /* 確保不透明 */
+        margin-right: 5px;
+    }
+
+    .model-selector {
+        cursor: pointer;
+        padding: 5px;
+        border-radius: 4px;
+        transition: background 0.2s;
+    }
+
+    .model-selector:hover {
+        background: #f0f0f0;
+    }
+
+    .medical-value-item .model {
+        color: #666;
+        font-size: 0.85em;
+        font-style: italic;
+        margin-top: 8px;
+    }
+
+    .quality-marker {
+        margin-top: 10px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .quality-marker label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.9em;
+        color: #333;
+        background: #f5f7fa;
+        border: 1px solid #d9e2ec;
+        border-radius: 6px;
+        padding: 4px 8px;
+        cursor: pointer;
+    }
+
+    .quality-marker input[type="checkbox"] {
+        cursor: pointer;
+    }
+
+    .medical-value-item img {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        object-fit: contain;
+        border-radius: 4px;
+        margin: 10px 0;
+    }
+
+    .histograms-section {
+        margin-top: 30px;
+        display: none;
+    }
+
+    .histograms-section.visible {
+        display: block;
+    }
+
+    .histograms-section h3 {
+        color: #333;
+        margin-bottom: 20px;
+        font-size: 1.5em;
+    }
+
+    .histogram-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+        gap: 25px;
+        align-items: start;
+    }
+
+    .histogram-card {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        cursor: zoom-in;
+        transition: transform 0.2s, box-shadow 0.2s;
+        min-width: 0;
+        align-self: start;
+    }
+
+    .histogram-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .histogram-card h4 {
+        color: #333;
+        margin-bottom: 15px;
+        font-size: 1.2em;
+    }
+
+    .histogram-canvas-wrapper {
+        position: relative;
+        width: 100%;
+        height: 280px;
+        max-height: 280px;
+        overflow: hidden;
+    }
+
+    .histogram-canvas-wrapper canvas {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    .histogram-empty-state {
+        grid-column: 1 / -1;
+        padding: 32px 20px;
+        border-radius: 8px;
+        background: #f8fafc;
+        color: #64748b;
+        text-align: center;
+    }
+
+    .page-data-note {
+        color: #64748b;
+        font-size: 0.9em;
+        margin: -10px 0 20px;
+    }
+
+    .pagination-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        margin: 16px 0;
+        color: #475569;
+        font-size: 0.9em;
+    }
+
+    .pagination-bar:empty {
+        display: none;
+    }
+
+    .pagination-bar button {
+        min-width: 36px;
+        padding: 6px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: white;
+        color: #1976d2;
+        cursor: pointer;
+    }
+
+    .pagination-bar button:hover:not(:disabled) {
+        background: #e3f2fd;
+    }
+
+    .pagination-bar button.is-active {
+        background: #1976d2;
+        border-color: #1976d2;
+        color: white;
+        cursor: default;
+    }
+
+    .pagination-bar button:disabled:not(.is-active) {
+        color: #94a3b8;
+        cursor: not-allowed;
+    }
+
+    .pagination-bar .pagination-ellipsis {
+        padding: 0 4px;
+    }
+
+    .pagination-bar .pagination-info {
+        margin-left: 10px;
+    }
+
+    .histogram-timeline-controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+        padding: 12px;
+        background: #f8fbff;
+        border: 1px solid #dbeafe;
+        border-radius: 8px;
+    }
+
+    .histogram-timeline-controls label {
+        font-size: 0.9em;
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .histogram-timeline-controls input[type="range"] {
+        min-width: 260px;
+        flex: 1;
+    }
+
+    .timeline-range-label {
+        font-size: 0.9em;
+        color: #1e3a8a;
+        font-weight: 600;
+        min-width: 170px;
+    }
+
+    .loading-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #666;
+    }
+
+    .spinner {
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #4facfe;
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.8);
+    }
+
+    .modal-content {
+        background-color: white;
+        margin: 3% auto;
+        padding: 30px;
+        border-radius: 10px;
+        width: 90%;
+        max-width: 900px;
+        max-height: 85vh;
+        overflow-y: auto;
+    }
+
+    .close {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .close:hover {
+        color: black;
+    }
+
+    .modal img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 8px;
+        margin: 10px 0;
+    }
+
+    @media (max-width: 1024px) {
+        .medical-values-list {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 768px) {
+        .histogram-canvas-wrapper {
+            height: 240px;
+            max-height: 240px;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .details-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 15px;
+        }
+        
+        .medical-values-list {
+            grid-template-columns: 1fr;
+        }
+
+        .histogram-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .histogram-timeline-controls {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .timeline-range-label {
+            min-width: auto;
+        }
+    }
+
+    /* 新增樣式：重送按鈕與卡片標題排版 */
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start; /* 對齊頂部 */
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .card-header h3 {
+        margin: 0;
+        margin-right: 10px; /* 與按鈕保持距離 */
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .btn-resend {
+        background: #fff;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 5px 10px;
+        font-size: 0.85em;
+        cursor: pointer;
+        color: #555;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.2s;
+        white-space: nowrap;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .btn-resend:hover {
+        background: #f8f9fa;
+        border-color: #bbb;
+        color: #333;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .btn-resend:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        background: #f5f5f5;
+    }
+
+    .new-result-tag {
+        font-size: 0.8em;
+        color: #ef6c00;
+        background: #fff3e0;
+        padding: 2px 6px;
+        border-radius: 4px;
+        margin-left: 5px;
+        border: 1px solid #ffe0b2;
+    }
+
+    .btn-save-reanalysis {
+        background: #2e7d32;
+        color: white;
+        border: none;
+        padding: 4px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.85em;
+        font-weight: 600;
+        transition: background 0.2s;
+    }
+
+    .btn-save-reanalysis:hover {
+        background: #1b5e20;
+    }
+
+    .btn-save-reanalysis:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    /* 多偵測畫面（標準答案中沒有的設備）：橘色外框 */
+    .medical-value-item.is-extra-detection {
+        border: 2px solid #fd7e14;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="details-header">
+    <h2 id="pageTitle">🩺 醫療數值詳情</h2>
+    <a href="/database" class="btn-back">
+        ⬅️ 返回資料庫列表
+    </a>
+</div>
+
+<div class="video-info" id="videoInfo">
+    <h3>影片資訊</h3>
+    <div class="info-grid">
+        <div class="info-item" id="videoNameItem" style="display: none;">
+            <span class="info-label">資料名稱</span>
+            <span class="info-value" id="videoNameValue">-</span>
+        </div>
+        <div class="info-item" id="datasetNameItem" style="display: none;">
+            <span class="info-label">資料集</span>
+            <span class="info-value" id="datasetNameValue">-</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label">查詢 Session</span>
+            <span class="info-value" id="sessionId">-</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label">總記錄數</span>
+            <span class="info-value" id="totalRecords">-</span>
+        </div>
+        <div class="info-item" id="cameraNameItem" style="display: none;">
+            <span class="info-label">攝影機名稱</span>
+            <span class="info-value" id="cameraName">-</span>
+        </div>
+        <div class="info-item" id="taskNameItem" style="display: none;">
+            <span class="info-label">病患 ID</span>
+            <span class="info-value" id="taskName">-</span>
+        </div>
+    </div>
+
+    <div id="statsTabs" class="stats-tabs hidden" role="tablist">
+        <button type="button" class="stats-tab" data-tab="groundTruth" onclick="switchStatsTab('groundTruth')">🎯 與 Ground Truth 比對</button>
+        <button type="button" class="stats-tab" data-tab="self" onclick="switchStatsTab('self')">✍️ 人工訂正統計</button>
+    </div>
+
+    <div id="groundTruthPane" class="hidden"></div>
+
+    <div id="selfStatsPane">
+    <!-- 各設備召回率統計面板 -->
+    <div id="deviceErrorRateStats" style="margin-top: 20px; background: #f1f8e9; padding: 15px; border-radius: 8px; border-left: 5px solid #8bc34a; display: none;">
+        <h4 style="margin-top: 0; font-size: 1.1em; color: #33691e;">📊 各設備辨識召回率統計</h4>
+        <div id="deviceStatsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 10px;">
+            <!-- 由 JavaScript 動態生成 -->
+        </div>
+    </div>
+    
+    <!-- 統計與正確率面板 -->
+    <div style="margin-top: 20px; border-top: 1px solid #dee2e6; padding-top: 20px; display: flex; gap: 20px; flex-wrap: wrap;">
+        <!-- 正確率面板 -->
+        <div style="flex: 1; min-width: 300px; background: #e8f5e9; padding: 15px; border-radius: 8px; border-left: 5px solid #2e7d32;">
+            <h4 style="margin-top: 0; font-size: 1.1em; color: #2e7d32;">🎯 已載入資料模型辨識正確率 (Precision)</h4>
+            <div style="display: flex; gap: 40px; margin-top: 10px;">
+                <div>
+                    <div style="font-size: 0.85em; color: #666;">型號正確率 (TP / TP+FP)</div>
+                    <div id="modelAccuracy" style="font-size: 1.4em; font-weight: bold; color: #2e7d32;">100.0%</div>
+                    <div style="font-size: 0.75em; color: #666; margin-top: 4px;">共 <span id="totalModelsCount">0</span> 筆辨識</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.85em; color: #666;">數值正確率 (TP / TP+FP)</div>
+                    <div id="valueAccuracy" style="font-size: 1.4em; font-weight: bold; color: #2e7d32;">100.0%</div>
+                    <div style="font-size: 0.75em; color: #666; margin-top: 4px;">共 <span id="totalValuesDisplay">0</span> 個數值</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 人工訂正統計面板 -->
+        <div style="flex: 1; min-width: 300px; background: #fff3e0; padding: 15px; border-radius: 8px; border-left: 5px solid #ef6c00;">
+            <h4 style="margin-top: 0; font-size: 1.1em; color: #ef6c00;">✍️ 此 Session 人工訂正統計 (FP)</h4>
+            <div style="display: flex; gap: 40px; margin-top: 10px;">
+                <div>
+                    <div style="font-size: 0.85em; color: #666;">型號訂正次數 (FP)</div>
+                    <div id="modelCorrectionCount" style="font-size: 1.4em; font-weight: bold; color: #d32f2f;">0</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.85em; color: #666;">數值訂正次數 (FP)</div>
+                    <div id="valueCorrectionCount" style="font-size: 1.4em; font-weight: bold; color: #d32f2f;">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+</div>
+
+<div class="controls-section">
+    <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #eee; flex-wrap: wrap;">
+        <div style="font-weight: 600; color: #333;">🤖 選擇檢視模型：</div>
+        <select id="globalModelSelect" onchange="changeViewModel()" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 1em; min-width: 200px;">
+            <option value="google/gemini-3.8-flash">Gemini 3.8 Flash</option>
+            <option value="google/gemini-3.1-flash-lite">Gemini 3.1 Flash Lite</option>
+            <option value="openai/gpt-5.4">GPT-5.4</option>
+            <option value="openai/gpt-4o">GPT-4o</option>
+        </select>
+        
+        <button id="btnAnalyzeMissing" onclick="analyzeMissingFrames()" class="btn-resend" style="display: none; background: #e3f2fd; border-color: #90caf9; color: #1976d2; padding: 8px 15px;">
+            ▶️ 使用此模型分析所有未分析的畫面
+        </button>
+        <div style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap;">
+            <select id="exportModeSelect" style="padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.95em;">
+                <option value="raw">匯出原始數據</option>
+                <option value="corrected">匯出訂正後數據</option>
+            </select>
+            <button type="button" onclick="exportCurrentSessionMedicalValues()" class="btn-resend" style="background: #fff8e1; border-color: #ffe082; color: #ef6c00; padding: 8px 15px; margin: 0;">
+                ⬇️ 匯出此筆醫療數據 CSV
+            </button>
+        </div>
+    </div>
+
+    <div id="detailsAlertBanner" class="hidden" role="alert"></div>
+
+    <div class="histogram-toggle">
+        <input type="checkbox" id="showHistogram" onchange="toggleHistograms()">
+        <label for="showHistogram">📊 顯示數值 Histogram 圖表</label>
+    </div>
+    
+    <div class="histogram-toggle" style="margin-top: 10px;">
+        <input type="checkbox" id="showCorrectedOnly" onchange="toggleCorrectedOnly()">
+        <label for="showCorrectedOnly">✍️ 僅顯示有訂正的數據</label>
+    </div>
+</div>
+
+<div id="contentArea">
+    <div class="loading-state">
+        <div class="spinner"></div>
+        <p>正在載入醫療數值資料...</p>
+    </div>
+</div>
+
+<div class="medical-values-container" id="medicalValuesContainer" style="display: none;">
+    <nav class="pagination-bar" id="paginationBarTop" aria-label="分頁"></nav>
+    <div class="medical-values-list" id="medicalValuesList">
+        <!-- 動態生成的醫療數值項目 -->
+    </div>
+    <nav class="pagination-bar" id="paginationBarBottom" aria-label="分頁"></nav>
+</div>
+
+<div class="histograms-section" id="histogramsSection">
+    <h3>📈 數值變化 Histogram</h3>
+    <p class="page-data-note" id="histogramScopeNote">圖表顯示此病患的歷史數值資料</p>
+    <div class="histogram-grid" id="histogramGrid" wire:ignore>
+        <!-- 動態生成的 histogram 圖表 -->
+    </div>
+</div>
+
+<!-- 放大圖表模態視窗 -->
+<div id="hoverChartOverlay" class="modal" style="z-index: 9999;">
+    <div id="hoverChartContainer" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 92%; max-width: 1400px; height: 500px; background: white; box-shadow: 0 15px 50px rgba(0,0,0,0.4); border-radius: 12px; padding: 25px; border: 1px solid #ddd;">
+        <span class="close" id="hoverChartCloseBtn" style="position: absolute; top: 15px; right: 20px; cursor: pointer;">&times;</span>
+        <h3 id="hoverChartTitle" style="margin-top: 0; font-size: 1.4em; color: #333; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px;"></h3>
+        <div id="histogramTimelineControls" class="histogram-timeline-controls" style="display: none; margin-bottom: 10px;">
+            <label for="histogramWindowSizeSelect">顯示點數</label>
+            <select id="histogramWindowSizeSelect" onchange="onHistogramWindowSizeChange()" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1;">
+                <option value="30">30</option>
+                <option value="60" selected>60</option>
+                <option value="120">120</option>
+                <option value="300">300</option>
+            </select>
+            <label for="histogramTimelineSlider">時間軸</label>
+            <input id="histogramTimelineSlider" type="range" min="0" max="0" value="0" step="1" oninput="onHistogramTimelineChange()">
+            <span id="histogramTimelineRangeLabel" class="timeline-range-label">顯示區間：-</span>
+        </div>
+        <div style="height: 380px; width: 100%;">
+            <canvas id="hoverChartCanvas"></canvas>
+        </div>
+        <div style="text-align: center; color: #1976d2; font-size: 0.9em; margin-top: 15px; font-weight: 600;">
+            💡 點擊背景或右上角即可關閉返回
+        </div>
+    </div>
+</div>
+
+<!-- 模態視窗 -->
+<div id="imageModal" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2 id="modalTitle">畫面詳情</h2>
+        <div id="modalContent">
+            <!-- 動態內容 -->
+        </div>
+    </div>
+</div>
+
+<!-- 設備型號訂正模態視窗 -->
+<div id="modelModal" class="modal">
+    <div class="modal-content" style="max-width: 400px;">
+        <span class="close" onclick="closeModelModal()">&times;</span>
+        <h2 style="margin-bottom: 20px;">選擇設備型號</h2>
+        <div class="form-group" style="margin-bottom: 20px;">
+            <label for="modelSelect" style="display: block; margin-bottom: 10px; font-weight: 600;">請選擇正確的型號：</label>
+            <select id="modelSelect" style="width: 100%; padding: 12px; border-radius: 8px; border: 2px solid #e9ecef; font-size: 16px; background-color: white;">
+                <!-- 選項會由 JavaScript 動態生成 -->
+            </select>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button onclick="saveModelCorrection()" class="btn" style="flex: 1;">確認訂正</button>
+            <button onclick="closeModelModal()" class="btn" style="flex: 1; background: #6c757d;">取消</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    let medicalValuesData = [];
+    let sessionId = null;
+    let currentPage = 1;
+    let pageSize = 12;
+    let pagination = { page: 1, page_size: 12, total_items: 0, total_pages: 0 };
+    let isLoadingPage = false;
+    let loadGeneration = 0;
+    let histogramData = [];
+    let histogramLoadedModel = null;
+    let histogramRequestPromise = null;
+    const histogramCharts = new Map(); // 管理一般 Histogram 圖表實例
+    let hoverChartInstance = null; // 全域放大圖表實例
+    let currentCorrectingAnalysisId = null;
+    let groundTruthAnnotations = {};
+    let groundTruthRequestId = 0;
+    let activeStatsTab = 'groundTruth';
+    let groundTruthIsSelf = false;
+    const openGroundTruthComparisons = new Set();
+
+    const LOCAL_MODELS = [
+        'qwen3-vl-235b-a22b-instruct-1m_moe',
+        'qwen3.8-flash-next-reap-288-mlx',
+        'mlx-community/glm-4.6v',
+        'unsloth/glm-4.6v',
+        'internvl3-78b'
+    ];
+    const ONDEVICE_MODELS = [
+        'ondevice-glm46v-fix4-vote',
+        'ondevice-glm46v-r9',
+        'ondevice-paddleocr-vl'
+    ];
+    const OPENROUTER_MODELS = [
+        'google/gemini-3.8-flash',
+        'google/gemini-3.1-flash-lite',
+        'openai/gpt-5.4',
+        'openai/gpt-4o',
+        'google/gemini-3.1-flash-lite-preview',
+        'qwen/qwen3.5-397b-a17b',
+        'google/gemini-2.0-flash-001',
+        'anthropic/claude-3.5-sonnet',
+        'meta-llama/llama-3.2-90b-vision-instruct'
+    ];
+    let availableModels = [...OPENROUTER_MODELS, ...LOCAL_MODELS, ...ONDEVICE_MODELS];
+    let currentModel = 'google/gemini-3.1-flash-lite';
+    let histogramWindowSize = 60;
+    let histogramWindowStart = 0;
+    let currentHoverValueType = null;
+
+    function providerForModel(model) {
+        if (ONDEVICE_MODELS.includes(model)) return 'ondevice';
+        return LOCAL_MODELS.includes(model) ? 'local' : 'openrouter';
+    }
+
+    function requireApiKeyForCurrentModel() {
+        const apiKey = localStorage.getItem('openrouter_api_key') || '';
+        if (providerForModel(currentModel) === 'openrouter' && !apiKey) {
+            showDetailsAlert('請先至「即時監測」頁面的「設定」輸入並儲存 OpenRouter API Key。', 'warning');
+            return null;
+        }
+        return apiKey;
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text == null ? '' : String(text);
+        return div.innerHTML;
+    }
+
+    function showDetailsAlert(message, type = 'error') {
+        const banner = document.getElementById('detailsAlertBanner');
+        const classMap = {
+            error: 'error-message',
+            warning: 'warning-message',
+            success: 'success-message',
+            info: 'info-message'
+        };
+        banner.className = classMap[type] || 'error-message';
+        banner.innerHTML = message;
+        banner.classList.remove('hidden');
+    }
+
+    function hideDetailsAlert() {
+        const banner = document.getElementById('detailsAlertBanner');
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+    }
+
+    function formatFailureSummaryHtml(model, summary) {
+        if (!summary || !summary.failed_count) {
+            return null;
+        }
+        const parts = [];
+        if (summary.success_count === 0) {
+            parts.push(`<strong>模型 ${escapeHtml(model)} 的分析全部失敗</strong>（共 ${summary.failed_count} 個螢幕）。`);
+        } else {
+            parts.push(
+                `<strong>模型 ${escapeHtml(model)} 有部分分析失敗</strong>：` +
+                `成功 ${summary.success_count}、失敗 ${summary.failed_count}。`
+            );
+        }
+        const mainError = summary.last_error || (summary.sample_errors && summary.sample_errors[0]);
+        if (mainError) {
+            parts.push(`<br>原因：${escapeHtml(mainError)}`);
+        }
+        const others = (summary.sample_errors || []).filter(e => e && e !== mainError);
+        if (others.length > 0) {
+            parts.push(`<br><small>其他錯誤：${others.map(escapeHtml).join('； ')}</small>`);
+        }
+        const provider = providerForModel(model);
+        if (provider === 'ondevice') {
+            parts.push('<br>請確認本機 OCR 服務（on_device_models/ocr_server.py，port 18765）是否已啟動，或嘗試其他模型。');
+        } else if (provider === 'local') {
+            parts.push('<br>請確認地端模型伺服器是否可連線，或嘗試其他模型。');
+        } else {
+            parts.push('<br>請檢查 OpenRouter API Key 是否正確，或嘗試其他模型。');
+        }
+        return parts.join('');
+    }
+
+    function getDatabaseBackUrl() {
+        const tab = new URLSearchParams(window.location.search).get('tab');
+        return tab === 'stream' ? '/database?tab=stream' : '/database';
+    }
+
+    // 頁面載入時自動載入資料
+    document.addEventListener('DOMContentLoaded', async function() {
+        const backBtn = document.querySelector('.btn-back');
+        if (backBtn) {
+            backBtn.href = getDatabaseBackUrl();
+        }
+
+        // 從路由或網址參數獲取 session_id 與頁碼。
+        const urlParams = new URLSearchParams(window.location.search);
+        sessionId = {{ initial_session_id|tojson }} || urlParams.get('session_id');
+        pageSize = Math.min(Math.max(parseInt(urlParams.get('page_size'), 10) || 12, 1), 100);
+        currentPage = Math.max(parseInt(urlParams.get('page'), 10) || 1, 1);
+        
+        if (sessionId) {
+            document.getElementById('sessionId').textContent = sessionId;
+            await loadSessionModels(sessionId);
+            loadMedicalValues(sessionId, currentModel, currentPage);
+            loadGroundTruthEvaluation();
+        } else {
+            showError('未提供 Session ID');
+        }
+    });
+
+    // 載入該 Session 使用過的所有模型
+    async function loadSessionModels(sessionId) {
+        try {
+            const response = await fetch(`/api/mongodb/session_models/${encodeURIComponent(sessionId)}`);
+            const data = await response.json();
+            if (data.success && data.models && data.models.length > 0) {
+                // 如果資料庫裡有紀錄，就用資料庫的
+                // 為了確保下拉選單有其他選項可供選擇，我們可以合併預設清單
+                const dbModels = data.models;
+                availableModels = [...new Set([...dbModels, ...availableModels])];
+                
+                // 預設選擇資料庫裡有的第一個模型
+                if (dbModels.length > 0) {
+                    currentModel = dbModels[0];
+                }
+            }
+            updateModelSelect();
+        } catch (error) {
+            console.error('載入模型列表失敗:', error);
+            updateModelSelect(); // 失敗也更新，用預設值
+        }
+    }
+
+    // 新增：載入各設備錯誤率統計
+    async function loadDeviceErrorRateStats(sessionId) {
+        try {
+            const model = document.getElementById('globalModelSelect').value;
+            const params = new URLSearchParams({ session_id: sessionId, model: model });
+            const response = await fetch(`/api/mongodb/stats?${params}`);
+            const data = await response.json();
+            
+            if (data.success && data.device_stats) {
+                const statsGrid = document.getElementById('deviceStatsGrid');
+                const statsPanel = document.getElementById('deviceErrorRateStats');
+                statsGrid.innerHTML = '';
+                
+                const stats = data.device_stats;
+                const deviceNames = Object.keys(stats);
+                
+                if (deviceNames.length > 0) {
+                    statsPanel.style.display = 'block';
+                    deviceNames.forEach(name => {
+                        const device = stats[name];
+                        const statCard = document.createElement('div');
+                        statCard.style.background = 'white';
+                        statCard.style.padding = '10px';
+                        statCard.style.borderRadius = '6px';
+                        statCard.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)';
+                        
+                        // 根據召回率決定顏色
+                        const recall = device.recall ?? 0;
+                        let color = '#d32f2f'; // 紅色 (低正確率)
+                        if (recall > 50) color = '#ef6c00'; // 橘色
+                        if (recall > 80) color = '#2e7d32'; // 綠色 (高正確率)
+                        
+                        statCard.innerHTML = `
+                            <div style="font-weight: bold; font-size: 0.9em; color: #333; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${name}">${name}</div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div style="font-size: 1.2em; font-weight: bold; color: ${color};">${recall}%</div>
+                                <div style="font-size: 0.75em; color: #666; text-align: right;">
+                                    TP: ${device.true_positive_count}<br>
+                                    TP+FN: ${device.true_count}
+                                </div>
+                            </div>
+                            <div style="width: 100%; height: 4px; background: #eee; border-radius: 2px; margin-top: 8px;">
+                                <div style="width: ${recall}%; height: 100%; background: ${color}; border-radius: 2px;"></div>
+                            </div>
+                        `;
+                        statsGrid.appendChild(statCard);
+                    });
+                } else {
+                    statsPanel.style.display = 'none';
+                }
+            }
+        } catch (error) {
+            console.error('載入設備統計失敗:', error);
+        }
+    }
+
+    function switchStatsTab(tab) {
+        activeStatsTab = tab;
+        const hasGroundTruth = !document.getElementById('statsTabs').classList.contains('hidden');
+        const showGroundTruth = hasGroundTruth && tab === 'groundTruth';
+        document.getElementById('groundTruthPane').classList.toggle('hidden', !showGroundTruth);
+        document.getElementById('selfStatsPane').classList.toggle('hidden', showGroundTruth);
+        document.querySelectorAll('#statsTabs .stats-tab').forEach(button => {
+            const isActive = button.dataset.tab === (showGroundTruth ? 'groundTruth' : 'self');
+            button.classList.toggle('is-active', isActive);
+            button.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+    }
+
+    function formatGtPercent(value) {
+        return value === null || value === undefined ? '-' : `${(value * 100).toFixed(1)}%`;
+    }
+
+    function formatGtSeconds(seconds) {
+        const total = Math.max(0, Math.round(Number(seconds) || 0));
+        return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+    }
+
+    function formatGtField(field) {
+        return String(field || '').replace(/^~/, '');
+    }
+
+    function formatGtValue(value) {
+        if (value === null || value === undefined || value === '') return '（無）';
+        return typeof value === 'object' ? JSON.stringify(value) : String(value);
+    }
+
+    async function loadGroundTruthEvaluation() {
+        if (!sessionId) return;
+        const requestId = ++groundTruthRequestId;
+        const model = currentModel;
+        let result = null;
+        try {
+            const params = new URLSearchParams({ annotations: '1' });
+            if (model) params.set('llm_model', model);
+            const response = await fetch(
+                `/api/mongodb/videos/${encodeURIComponent(sessionId)}/evaluation?${params}`
+            );
+            const data = await response.json();
+            if (response.ok && data.success) result = data.data;
+        } catch (error) {
+            console.error('載入 Ground Truth 比對失敗:', error);
+        }
+        if (requestId !== groundTruthRequestId) return;
+
+        const tabs = document.getElementById('statsTabs');
+        groundTruthIsSelf = !!(result && result.is_ground_truth_session);
+        if (!result) {
+            groundTruthAnnotations = {};
+            tabs.classList.add('hidden');
+            document.getElementById('groundTruthPane').innerHTML = '';
+        } else {
+            const sameModel = result.llm_model === model;
+            groundTruthAnnotations = sameModel ? (result.screen_annotations || {}) : {};
+            renderGroundTruthPane(result, model, sameModel);
+            tabs.classList.remove('hidden');
+        }
+        switchStatsTab(activeStatsTab);
+        refreshMedicalValuesDisplay();
+    }
+
+    function reloadGroundTruthIfSelf() {
+        if (groundTruthIsSelf) loadGroundTruthEvaluation();
+    }
+
+    function renderGroundTruthPane(result, selectedModel, sameModel) {
+        const pane = document.getElementById('groundTruthPane');
+        const gtSession = result.ground_truth_session_id;
+        const metaLines = [
+            `資料集影片：<strong>${escapeHtml(result.video_name || result.video_id)}</strong>`,
+            gtSession
+                ? `標準答案 Session：<a href="/details/${encodeURIComponent(gtSession)}">${escapeHtml(gtSession)}</a>`
+                : '標準答案 Session：（已刪除，使用設定當時的快照）',
+            `比對模型：<strong>${escapeHtml(result.llm_model || '-')}</strong>（只比對模型原始輸出，不含此 Session 的人工訂正）`,
+        ];
+        if (result.is_ground_truth_session) {
+            metaLines.push('⭐ 這個 Session 本身就是標準答案，以下為模型原始輸出與人工訂正後結果的差異。');
+        }
+        if (!sameModel) {
+            metaLines.push(`⚠️ 目前選擇的模型 ${escapeHtml(selectedModel || '-')} 在此 Session 沒有分析結果，下方數值不會標示比對結果。`);
+        }
+
+        const metrics = [
+            ['整體數值正確率', formatGtPercent(result.accuracy),
+                `${result.field_correct} / ${result.field_total} 個標準答案數值`],
+            ['已偵測設備的數值正確率', formatGtPercent(result.matched_accuracy),
+                `錯誤 ${result.field_wrong}，缺漏 ${result.field_missing}`],
+            ['設備偵測率', formatGtPercent(result.device_detection_rate),
+                `${result.device_matched} / ${result.device_total} 筆（秒數 + 設備）`],
+            ['多偵測的設備', String(result.device_extra),
+                `標準答案中沒有的設備（已人工確認 ${result.extra_confirmed || 0}、未確認 ${result.extra_unconfirmed || 0}）`],
+            ['合併數值正確率', formatGtPercent(result.combined_accuracy),
+                `含多偵測已確認 ${result.extra_confirmed || 0} 筆（${result.extra_field_correct || 0} / ${result.extra_field_total || 0} 值）；分母隨訂正進度變動，不宜跨影片比較`],
+        ].map(([label, value, sub]) => `
+            <div class="gt-metric">
+                <div class="gt-metric-label">${label}</div>
+                <div class="gt-metric-value">${value}</div>
+                <div class="gt-metric-sub">${escapeHtml(sub)}</div>
+            </div>`).join('');
+
+        const deviceRows = Object.entries(result.by_device || {}).map(([key, stats]) => `
+            <tr>
+                <td>${escapeHtml(stats.device_name || key)}</td>
+                <td>${stats.device_matched} / ${stats.device_total}</td>
+                <td>${stats.field_correct} / ${stats.field_total}</td>
+                <td>${formatGtPercent(stats.accuracy)}</td>
+            </tr>`).join('');
+
+        const fieldRows = Object.entries(result.by_field || {})
+            .sort((a, b) => (a[1].accuracy ?? 1) - (b[1].accuracy ?? 1))
+            .map(([field, stats]) => `
+            <tr>
+                <td>${escapeHtml(formatGtField(field))}</td>
+                <td>${stats.correct} / ${stats.total}</td>
+                <td class="${stats.wrong ? 'gt-status-wrong' : ''}">${stats.wrong}</td>
+                <td class="${stats.missing ? 'gt-status-missing' : ''}">${stats.missing}</td>
+                <td>${formatGtPercent(stats.accuracy)}</td>
+            </tr>`).join('');
+
+        const statusLabels = { wrong: '數值錯誤', missing: '缺少數值', device_missed: '未偵測到設備' };
+        const mismatchRows = (result.mismatches || []).map(row => `
+            <tr>
+                <td>${formatGtSeconds(row.minute)}</td>
+                <td>${escapeHtml(row.device_name || row.device_key)}</td>
+                <td>${escapeHtml(formatGtField(row.field))}</td>
+                <td>${escapeHtml(formatGtValue(row.expected))}</td>
+                <td>${escapeHtml(formatGtValue(row.actual))}</td>
+                <td class="${row.status === 'wrong' ? 'gt-status-wrong' : 'gt-status-missing'}">${statusLabels[row.status] || row.status}</td>
+            </tr>`).join('');
+
+        const gtStatusLabels = {
+            gt_unknown: '🟠 標準答案 Session 有此畫面但型號未訂正',
+            gt_absent: '⚪ 標準答案 Session 沒有這台設備',
+            unavailable: '－ 無法判斷（標準答案只剩快照）',
+        };
+        const extraRows = (result.extra_devices || []).map(row => `
+            <tr>
+                <td>${formatGtSeconds(row.minute)}</td>
+                <td>${escapeHtml(row.device_name || row.device_key)}</td>
+                <td>${row.confirmed
+                    ? `✅ 已確認（${row.field_correct || 0} / ${row.field_total || 0} 值正確）`
+                    : '未確認（不列入合併正確率）'}</td>
+                <td>${gtStatusLabels[row.gt_status] || '-'}</td>
+            </tr>`).join('');
+
+        pane.innerHTML = `
+            <div class="gt-pane">
+                <div class="gt-pane-meta">${metaLines.join('<br>')}</div>
+                <div class="gt-metrics">${metrics}</div>
+                <details class="gt-section" open>
+                    <summary>各設備正確率</summary>
+                    ${deviceRows ? `<table class="gt-table">
+                        <thead><tr><th>設備</th><th>偵測到</th><th>數值正確</th><th>正確率</th></tr></thead>
+                        <tbody>${deviceRows}</tbody>
+                    </table>` : '<div class="gt-pane-meta">無資料</div>'}
+                </details>
+                <details class="gt-section">
+                    <summary>各欄位正確率（${Object.keys(result.by_field || {}).length} 個欄位）</summary>
+                    ${fieldRows ? `<table class="gt-table">
+                        <thead><tr><th>欄位</th><th>正確</th><th>錯誤</th><th>缺漏</th><th>正確率</th></tr></thead>
+                        <tbody>${fieldRows}</tbody>
+                    </table>` : '<div class="gt-pane-meta">無資料</div>'}
+                </details>
+                <details class="gt-section">
+                    <summary>不一致明細（${result.field_wrong + result.field_missing} 筆${result.mismatches_truncated ? `，僅列前 ${(result.mismatches || []).length} 筆` : ''}）</summary>
+                    ${mismatchRows ? `<table class="gt-table">
+                        <thead><tr><th>時間</th><th>設備</th><th>欄位</th><th>標準答案</th><th>模型輸出</th><th>狀態</th></tr></thead>
+                        <tbody>${mismatchRows}</tbody>
+                    </table>` : '<div class="gt-pane-meta">全部一致 🎉</div>'}
+                </details>
+                ${extraRows ? `<details class="gt-section">
+                    <summary>多偵測的設備（${result.device_extra} 筆，已確認 ${result.extra_confirmed || 0}）</summary>
+                    <div class="gt-pane-meta" style="margin: 8px 0;">
+                        在這個 Session 訂正多偵測畫面的型號／數值後，該畫面會列入「合併數值正確率」。
+                        若它其實是標準答案漏掉的設備，${gtSession
+                            ? `請到<a href="/details/${encodeURIComponent(gtSession)}" target="_blank">標準答案 Session</a>補訂正，下次驗證會自動納入正規比對。`
+                            : '標準答案 Session 已刪除，無法補訂正。'}
+                    </div>
+                    <table class="gt-table">
+                        <thead><tr><th>時間</th><th>設備</th><th>人工確認狀態</th><th>標準答案側狀態</th></tr></thead>
+                        <tbody>${extraRows}</tbody>
+                    </table>
+                </details>` : ''}
+            </div>`;
+    }
+
+    function gtCompareRow(status, label, actual, result) {
+        const icon = { correct: '✔', wrong: '✘', neutral: '–' }[status];
+        return `
+            <div class="gt-compare-row is-${status}">
+                <span class="gt-compare-icon">${icon}</span>
+                <span class="gt-compare-label">${escapeHtml(label)}</span>
+                <span class="gt-compare-actual">${escapeHtml(actual)}</span>
+                <span class="gt-compare-result">${result}</span>
+            </div>`;
+    }
+
+    function toggleGroundTruthComparison(itemId, event) {
+        event.stopPropagation();
+        if (openGroundTruthComparisons.has(itemId)) {
+            openGroundTruthComparisons.delete(itemId);
+        } else {
+            openGroundTruthComparisons.add(itemId);
+        }
+        const card = event.currentTarget.closest('.gt-compare-wrap');
+        const isOpen = openGroundTruthComparisons.has(itemId);
+        card.querySelector('.gt-compare').classList.toggle('hidden', !isOpen);
+        event.currentTarget.classList.toggle('is-open', isOpen);
+    }
+
+    function renderGroundTruthComparison(item, annotation) {
+        if (!annotation || annotation.status === 'failed') return '';
+        const isOpen = openGroundTruthComparisons.has(item.id);
+        let toggleClass = 'is-wrong';
+        let badge = '型號錯誤';
+        let panel;
+        if (annotation.status === 'duplicate') {
+            toggleClass = 'is-neutral';
+            badge = '未比對';
+            panel = '<div class="gt-compare-note">同時間同設備已有其他螢幕結果，這筆未列入比對</div>';
+        } else {
+            const built = buildGroundTruthComparisonRows(item, annotation);
+            panel = built.html;
+            if (annotation.status === 'compared' || annotation.status === 'unknown_ok') {
+                badge = built.total ? `${built.correct} / ${built.total}` : '正確';
+                toggleClass = built.correct === built.total ? 'is-correct' : 'is-wrong';
+            }
+        }
+        return `
+            <div class="gt-compare-wrap">
+                <button type="button"
+                        class="gt-compare-toggle ${toggleClass} ${isOpen ? 'is-open' : ''}"
+                        onclick="toggleGroundTruthComparison('${item.id}', event)"
+                        title="顯示／隱藏 Ground Truth 比對">
+                    🎯 ${badge} <span class="gt-compare-caret">▾</span>
+                </button>
+                <div class="gt-compare ${isOpen ? '' : 'hidden'}">
+                    <div class="gt-compare-title">🎯 Ground Truth 比對</div>
+                    ${panel}
+                </div>
+            </div>`;
+    }
+
+    function buildGroundTruthComparisonRows(item, annotation) {
+
+        const rows = [];
+        let correct = 0;
+        let total = 0;
+        const modelText = item.model || '-';
+        const isUnknownOk = annotation.status === 'unknown_ok';
+        if (annotation.status === 'compared') {
+            rows.push(gtCompareRow('correct', '型號', modelText,
+                `<span class="gt-compare-ok">正確</span>`));
+        } else if (isUnknownOk) {
+            rows.push(gtCompareRow('correct', '型號', modelText,
+                '<span class="gt-compare-ok">正確（標準答案此處也無可辨識設備）</span>'));
+        } else {
+            const expectedDevices = annotation.expected_devices || [];
+            const result = expectedDevices.length > 0
+                ? `正確：<strong class="gt-compare-expected">${escapeHtml(expectedDevices.join('、'))}</strong>`
+                : (annotation.status === 'extra_device'
+                    ? '<span class="gt-compare-expected">標準答案此時間沒有這台設備</span>'
+                    : '<span class="gt-compare-expected">無法辨識型號</span>');
+            rows.push(gtCompareRow('wrong', '型號', modelText, result));
+        }
+
+        if (annotation.status === 'compared' || isUnknownOk) {
+            const fields = annotation.fields || {};
+            const neutralText = isUnknownOk ? '標準答案此處沒有可辨識設備' : '標準答案沒有此欄位';
+            Object.entries(item.medical_values || {}).forEach(([key, value]) => {
+                const field = fields[key];
+                if (!field) return;
+                const actual = formatGtValue(value);
+                if (field.status === 'correct') {
+                    correct += 1;
+                    total += 1;
+                    rows.push(gtCompareRow('correct', key, actual,
+                        '<span class="gt-compare-ok">正確</span>'));
+                } else if (field.status === 'wrong') {
+                    total += 1;
+                    rows.push(gtCompareRow('wrong', key, actual,
+                        `正確：<strong class="gt-compare-expected">${escapeHtml(formatGtValue(field.expected))}</strong>`));
+                } else {
+                    rows.push(gtCompareRow('neutral', key, actual, neutralText));
+                }
+            });
+            (annotation.missing_fields || []).forEach(row => {
+                total += 1;
+                rows.push(gtCompareRow('wrong', formatGtField(row.field), '（未抓到）',
+                    `正確：<strong class="gt-compare-expected">${escapeHtml(formatGtValue(row.expected))}</strong>`));
+            });
+        } else {
+            rows.push('<div class="gt-compare-note">型號不在標準答案中，數值未列入比對</div>');
+        }
+
+        return { html: rows.join(''), correct, total };
+    }
+
+    function updateModelSelect() {
+        const select = document.getElementById('globalModelSelect');
+        select.innerHTML = '';
+        availableModels.forEach(model => {
+            const option = document.createElement('option');
+            option.value = model;
+            option.textContent = model;
+            if (model === currentModel) {
+                option.selected = true;
+            }
+            select.appendChild(option);
+        });
+    }
+
+    async function changeViewModel() {
+        currentModel = document.getElementById('globalModelSelect').value;
+        currentPage = 1;
+        medicalValuesData = [];
+        histogramData = [];
+        histogramLoadedModel = null;
+        histogramRequestPromise = null;
+        clearHistograms();
+        document.getElementById('histogramScopeNote').textContent =
+            '圖表顯示此病患的歷史數值資料';
+        hideDetailsAlert();
+        document.getElementById('btnAnalyzeMissing').style.display = 'none';
+        groundTruthAnnotations = {};
+        loadGroundTruthEvaluation();
+        await loadMedicalValues(sessionId, currentModel);
+    }
+
+    function exportCurrentSessionMedicalValues() {
+        if (!sessionId) {
+            alert('缺少 Session ID，無法匯出');
+            return;
+        }
+
+        const model = document.getElementById('globalModelSelect').value || '';
+        const mode = document.getElementById('exportModeSelect').value || 'raw';
+        const exportUrl = `/api/mongodb/export/medical_values/${encodeURIComponent(sessionId)}?model=${encodeURIComponent(model)}&mode=${encodeURIComponent(mode)}`;
+        window.location.href = exportUrl;
+    }
+
+    // 載入醫療數值
+    function setLoadingState() {
+        clearHistograms();
+        document.getElementById('deviceErrorRateStats').style.display = 'none';
+        const contentArea = document.getElementById('contentArea');
+        contentArea.innerHTML = `
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <p>資料載入中</p>
+            </div>
+        `;
+        contentArea.style.display = 'block';
+        document.getElementById('medicalValuesContainer').style.display = 'none';
+    }
+
+    function syncPageToUrl(page) {
+        const url = new URL(window.location.href);
+        if (page > 1) {
+            url.searchParams.set('page', String(page));
+        } else {
+            url.searchParams.delete('page');
+        }
+        if (pageSize !== 12) {
+            url.searchParams.set('page_size', String(pageSize));
+        } else {
+            url.searchParams.delete('page_size');
+        }
+        window.history.replaceState({}, '', url);
+    }
+
+    function getPaginationItems(page, totalPages) {
+        const pages = new Set([1, totalPages]);
+        for (let p = page - 2; p <= page + 2; p++) {
+            if (p >= 1 && p <= totalPages) pages.add(p);
+        }
+        const sorted = [...pages].sort((a, b) => a - b);
+        const items = [];
+        sorted.forEach((p, index) => {
+            if (index > 0 && p - sorted[index - 1] > 1) items.push(null);
+            items.push(p);
+        });
+        return items;
+    }
+
+    function renderPagination() {
+        const totalPages = pagination.total_pages || 0;
+        const html = totalPages ? (() => {
+            const disabled = isLoadingPage ? ' disabled' : '';
+            const pageButtons = getPaginationItems(currentPage, totalPages).map(p => {
+                if (p === null) return '<span class="pagination-ellipsis">…</span>';
+                if (p === currentPage) {
+                    return `<button type="button" class="is-active" disabled aria-current="page">${p}</button>`;
+                }
+                return `<button type="button" onclick="goToPage(${p})"${disabled}>${p}</button>`;
+            }).join('');
+            return `
+                <button type="button" onclick="goToPage(${currentPage - 1})"${currentPage <= 1 ? ' disabled' : disabled}>上一頁</button>
+                ${pageButtons}
+                <button type="button" onclick="goToPage(${currentPage + 1})"${currentPage >= totalPages ? ' disabled' : disabled}>下一頁</button>
+                <span class="pagination-info">第 ${currentPage} / ${totalPages} 頁，共 ${pagination.total_items} 筆</span>
+            `;
+        })() : '';
+        document.getElementById('paginationBarTop').innerHTML = html;
+        document.getElementById('paginationBarBottom').innerHTML = html;
+    }
+
+    async function goToPage(page) {
+        const totalPages = pagination.total_pages || 0;
+        if (!sessionId || isLoadingPage || page < 1 || page > totalPages || page === currentPage) return;
+        await loadMedicalValues(sessionId, currentModel, page);
+        document.getElementById('medicalValuesContainer')
+            .scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function clearHistograms() {
+        histogramCharts.forEach(chart => chart.destroy());
+        histogramCharts.clear();
+        document.getElementById('histogramGrid').innerHTML = '';
+        if (hoverChartInstance) {
+            hoverChartInstance.destroy();
+            hoverChartInstance = null;
+        }
+    }
+
+    function showHistogramMessage(message) {
+        clearHistograms();
+        const messageElement = document.createElement('div');
+        messageElement.className = 'histogram-empty-state';
+        messageElement.textContent = message;
+        document.getElementById('histogramGrid').appendChild(messageElement);
+    }
+
+    async function loadHistogramData() {
+        if (histogramLoadedModel === currentModel) {
+            return true;
+        }
+        if (histogramRequestPromise) {
+            return histogramRequestPromise;
+        }
+
+        const requestedModel = currentModel;
+        showHistogramMessage('圖表資料載入中');
+        const requestPromise = (async () => {
+            const params = new URLSearchParams();
+            if (requestedModel) params.set('model', requestedModel);
+            const response = await fetch(
+                `/api/mongodb/histogram/${encodeURIComponent(sessionId)}?${params}`
+            );
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || '圖表資料載入失敗');
+            }
+            if (requestedModel !== currentModel) {
+                return false;
+            }
+
+            histogramData = (data.items || []).map(item => ({
+                analyzed_at: item.analyzed_at || null,
+                medical_values: item.medical_values || {},
+                corrected_medical_values: item.corrected_medical_values || {}
+            }));
+            histogramLoadedModel = requestedModel;
+            const timePointCount = getSortedTimelineBuckets().length;
+            document.getElementById('histogramScopeNote').textContent =
+                `圖表顯示此病患的歷史數值資料（共 ${timePointCount} 個時間點）`;
+            return true;
+        })();
+        histogramRequestPromise = requestPromise;
+
+        try {
+            return await requestPromise;
+        } finally {
+            if (histogramRequestPromise === requestPromise) {
+                histogramRequestPromise = null;
+            }
+        }
+    }
+
+    function updateSessionInfo(data) {
+        const cameraNameItem = document.getElementById('cameraNameItem');
+        const taskNameItem = document.getElementById('taskNameItem');
+        if (data.camera_name) {
+            document.getElementById('cameraName').textContent = data.camera_name;
+            cameraNameItem.style.display = 'block';
+        } else {
+            cameraNameItem.style.display = 'none';
+        }
+        const patientId = data.patient_id || data.task_name;
+        if (patientId) {
+            document.getElementById('taskName').textContent = patientId;
+            taskNameItem.style.display = 'block';
+        } else {
+            taskNameItem.style.display = 'none';
+        }
+        const videoNameItem = document.getElementById('videoNameItem');
+        if (data.video_name) {
+            document.getElementById('videoNameValue').textContent = data.video_name;
+            videoNameItem.style.display = 'block';
+        } else {
+            videoNameItem.style.display = 'none';
+        }
+        const datasetNameItem = document.getElementById('datasetNameItem');
+        if (data.dataset_name || data.dataset_video_name) {
+            const datasetLabel = [data.dataset_name, data.dataset_video_name]
+                .filter(Boolean).join(' / ');
+            document.getElementById('datasetNameValue').textContent = datasetLabel;
+            datasetNameItem.style.display = 'block';
+        } else {
+            datasetNameItem.style.display = 'none';
+        }
+    }
+
+    async function loadMedicalValues(sessionId, model, page = 1) {
+        const generation = ++loadGeneration;
+        if (medicalValuesData.length === 0) {
+            setLoadingState();
+        }
+        isLoadingPage = true;
+        renderPagination();
+        try {
+            const params = new URLSearchParams({
+                page: String(page),
+                page_size: String(pageSize)
+            });
+            if (model) params.set('model', model);
+            const url = `/api/mongodb/medical_values/${encodeURIComponent(sessionId)}?${params}`;
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || '載入失敗');
+            }
+            if (generation !== loadGeneration || model !== currentModel) return;
+
+            pagination = data.pagination || {
+                page: 1, page_size: pageSize, total_items: 0, total_pages: 0
+            };
+            currentPage = pagination.page;
+            pageSize = pagination.page_size;
+            syncPageToUrl(currentPage);
+            clearHistograms();
+            updateSessionInfo(data);
+            document.getElementById('totalRecords').textContent = pagination.total_items;
+            
+            if (data.items && data.items.length > 0) {
+                hideDetailsAlert();
+                const partialFail = data.failure_summary && data.failure_summary.failed_count > 0;
+                if (partialFail) {
+                    const html = formatFailureSummaryHtml(model, data.failure_summary);
+                    if (html) {
+                        showDetailsAlert(html, 'warning');
+                    }
+                }
+                // 轉換資料格式
+                const loadedItems = data.items.map(item => ({
+                    id: item.id,
+                    frame_result_id: item.frame_result_id,
+                    time_seconds: item.minute,
+                    screen_number: item.screen_number,
+                    original_screen_number: item.original_screen_number,
+                    medical_values: item.medical_values || {},
+                    corrected_medical_values: item.corrected_medical_values || {},
+                    frame_image_url: item.original_image_url || '',
+                    screen_image_url: item.screen_image_url || '',
+                    screen_image_path: item.screen_image_path || '',
+                    screen_image_url_for_vlm: item.screen_image_url_for_vlm || '',
+                    screen_image_path_for_vlm: item.screen_image_path_for_vlm || '',
+                    model: item.model,
+                    corrected_model: item.corrected_model,
+                    analyzed_at: item.analyzed_at, // 保存主機時間
+                    llm_model: item.llm_model,
+                    has_glare: !!item.has_glare,
+                    has_occlusion: !!item.has_occlusion,
+                    has_blur: !!item.has_blur,
+                    has_no_screen: !!item.has_no_screen,
+                    has_unknown_device: !!item.has_unknown_device,
+                    has_other: !!item.has_other,
+                    quality_note: item.quality_note || ''
+                }));
+                medicalValuesData = loadedItems;
+                
+                refreshMedicalValuesDisplay();
+                loadCorrectionStats(sessionId);
+                loadDeviceErrorRateStats(sessionId); // 新增：載入設備錯誤率統計
+                if (document.getElementById('showHistogram').checked) {
+                    try {
+                        if (await loadHistogramData()) {
+                            generateHistograms(true);
+                        }
+                    } catch (error) {
+                        showHistogramMessage('圖表資料載入失敗：' + error.message);
+                    }
+                }
+                
+                // 隱藏載入狀態,顯示內容
+                document.getElementById('contentArea').style.display = 'none';
+                document.getElementById('medicalValuesContainer').style.display = 'block';
+                document.getElementById('btnAnalyzeMissing').style.display = 'none';
+            } else {
+                medicalValuesData = [];
+                const fs = data.failure_summary;
+                const hadFailures = fs && fs.failed_count > 0;
+                if (hadFailures) {
+                    const html = formatFailureSummaryHtml(model, fs);
+                    if (html) {
+                        showDetailsAlert(html, 'error');
+                    }
+                    document.getElementById('contentArea').innerHTML = `
+                    <div class="empty-state" style="text-align: center; padding: 40px;">
+                        <div style="font-size: 3em; margin-bottom: 10px;">⚠️</div>
+                        <h3>模型 ${escapeHtml(model)} 沒有可顯示的醫療數值</h3>
+                        <p>已嘗試分析但全部失敗，請見上方紅色提示（多為 API Key 或模型名稱錯誤）。</p>
+                        <p style="margin-top: 12px; color: #666;">修正 API Key 後，可點擊上方按鈕重新分析。</p>
+                    </div>
+                `;
+                } else {
+                    hideDetailsAlert();
+                    document.getElementById('contentArea').innerHTML = `
+                    <div class="empty-state" style="text-align: center; padding: 40px;">
+                        <div style="font-size: 3em; margin-bottom: 10px;">🔍</div>
+                        <h3>目前沒有歷史資料</h3>
+                        <p>這個模型 (${escapeHtml(model)}) 尚未有可顯示的分析紀錄。</p>
+                    </div>
+                `;
+                }
+                document.getElementById('contentArea').style.display = 'block';
+                document.getElementById('medicalValuesContainer').style.display = 'none';
+                document.getElementById('btnAnalyzeMissing').style.display = 'inline-block';
+                document.getElementById('histogramTimelineControls').style.display = 'none';
+                renderCorrectionStats({});
+            }
+        } catch (error) {
+            if (generation !== loadGeneration) return;
+            showError('載入詳細資料失敗: ' + error.message);
+        } finally {
+            if (generation === loadGeneration) {
+                isLoadingPage = false;
+                renderPagination();
+            }
+        }
+    }
+
+    // 分析未分析的畫面
+    async function analyzeMissingFrames() {
+        const btn = document.getElementById('btnAnalyzeMissing');
+        const apiKey = requireApiKeyForCurrentModel();
+        if (apiKey === null) return;
+        
+        btn.disabled = true;
+        btn.innerHTML = '⏳ 正在準備分析...';
+        
+        try {
+            const fetchSourcePage = async (page) => {
+                const params = new URLSearchParams({ page: String(page), page_size: '50' });
+                const response = await fetch(
+                    `/api/mongodb/session_screen_sources/${encodeURIComponent(sessionId)}?${params}`
+                );
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || '讀取批次分析來源失敗');
+                }
+                return data;
+            };
+
+            // 每次只取得一批必要欄位，不把所有歷史卡片資料載入瀏覽器。
+            let sourcePage = 1;
+            let sourceData = await fetchSourcePage(sourcePage);
+            const total = sourceData.pagination?.total_items || 0;
+            if (!sourceData.items || sourceData.items.length === 0) {
+                alert('找不到任何已分析的畫面資料，無法進行批次分析。');
+                btn.disabled = false;
+                btn.innerHTML = '▶️ 使用此模型分析所有未分析的畫面';
+                return;
+            }
+
+            let successCount = 0;
+            let processedCount = 0;
+            const failureMessages = [];
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="loading-state">
+                    <div class="spinner"></div>
+                    <p id="analysisProgress">正在使用 ${currentModel} 分析畫面 (0/${total})...</p>
+                </div>
+            `;
+            
+            while (sourceData.items.length > 0) {
+                for (const item of sourceData.items) {
+                    processedCount++;
+                    document.getElementById('analysisProgress').textContent =
+                        `正在使用 ${currentModel} 分析畫面 (${processedCount}/${total})...`;
+                
+                    try {
+                        const reanalyzeResponse = await fetch('/api/reanalyze_image', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                image_path: item.screen_image_path,
+                                model: currentModel,
+                                provider: providerForModel(currentModel),
+                                api_key: apiKey,
+                                frame_result_id: item.frame_result_id,
+                                original_screen_number: item.original_screen_number,
+                                screen_number: item.screen_number,
+                                save_to_db: true
+                            })
+                        });
+
+                        const result = await reanalyzeResponse.json();
+                        if (result.success) {
+                            successCount++;
+                        } else {
+                            const errMsg = result.error || '未知錯誤';
+                            console.error(`分析單張圖片失敗 (${item.screen_image_path}):`, errMsg);
+                            if (!failureMessages.includes(errMsg)) {
+                                failureMessages.push(errMsg);
+                            }
+                        }
+                    } catch (err) {
+                        console.error('分析單張圖片發生例外錯誤:', err);
+                        const errMsg = err.message || String(err);
+                        if (!failureMessages.includes(errMsg)) {
+                            failureMessages.push(errMsg);
+                        }
+                    }
+                }
+
+                if (sourcePage >= (sourceData.pagination?.total_pages || 1)) break;
+                sourcePage++;
+                sourceData = await fetchSourcePage(sourcePage);
+            }
+
+            if (successCount === 0) {
+                const mainErr = failureMessages[0] || '請檢查 API Key 或模型名稱';
+                showDetailsAlert(
+                    `<strong>批次分析全部失敗</strong>（0/${total}）。<br>原因：${escapeHtml(mainErr)}` +
+                    (failureMessages.length > 1
+                        ? `<br><small>其他錯誤：${failureMessages.slice(1).map(escapeHtml).join('； ')}</small>`
+                        : '') +
+                    '<br>請修正 OpenRouter API Key 後再試。',
+                    'error'
+                );
+            } else if (successCount < total) {
+                showDetailsAlert(
+                    `批次分析部分成功：${successCount}/${total}。` +
+                    (failureMessages[0] ? `<br>失敗原因：${escapeHtml(failureMessages[0])}` : ''),
+                    'warning'
+                );
+            } else {
+                showDetailsAlert(`批次分析完成：成功 ${successCount}/${total} 張畫面。`, 'success');
+            }
+            
+            await loadMedicalValues(sessionId, currentModel);
+            btn.disabled = false;
+            btn.innerHTML = '▶️ 使用此模型分析所有未分析的畫面';
+            
+        } catch (error) {
+            showDetailsAlert('分析過程中發生錯誤: ' + escapeHtml(error.message), 'error');
+            btn.disabled = false;
+            btn.innerHTML = '▶️ 使用此模型分析所有未分析的畫面';
+        }
+    }
+
+    // 載入整個 Session 的訂正統計資訊
+    async function loadCorrectionStats(sessionId) {
+        const requestedModel = currentModel;
+        try {
+            const params = new URLSearchParams();
+            if (requestedModel) params.set('model', requestedModel);
+            const response = await fetch(
+                `/api/mongodb/correction_stats/${encodeURIComponent(sessionId)}?${params}`
+            );
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || '載入訂正統計失敗');
+            }
+            if (requestedModel !== currentModel) return;
+            renderCorrectionStats(data.correction_stats);
+        } catch (error) {
+            console.error('載入訂正統計失敗:', error);
+        }
+    }
+
+    function renderCorrectionStats(stats) {
+        const totalScreens = stats.total_screens || 0;
+        const modelCorrections = stats.model_corrections || 0;
+        const totalValuesCount = stats.total_values || 0;
+        const correctedValuesCount = stats.corrected_values || 0;
+
+        document.getElementById('modelCorrectionCount').textContent = modelCorrections;
+        document.getElementById('valueCorrectionCount').textContent = correctedValuesCount;
+
+        // 更新總數顯示
+        document.getElementById('totalModelsCount').textContent = totalScreens;
+        document.getElementById('totalValuesDisplay').textContent = totalValuesCount;
+
+        // 計算並更新正確率
+        if (totalScreens > 0) {
+            // 型號正確率 = (總畫面數 - 型號錯誤數) / 總畫面數
+            let modelAcc = ((totalScreens - modelCorrections) / totalScreens * 100).toFixed(1);
+            document.getElementById('modelAccuracy').textContent = modelAcc + '%';
+            
+            // 數值正確率 = (總數值數量 - 錯誤數值數量) / 總數值數量
+            let valueAcc = totalValuesCount > 0 
+                ? ((totalValuesCount - correctedValuesCount) / totalValuesCount * 100).toFixed(1) 
+                : 100.0;
+            document.getElementById('valueAccuracy').textContent = valueAcc + '%';
+        } else {
+            document.getElementById('modelAccuracy').textContent = '-';
+            document.getElementById('valueAccuracy').textContent = '-';
+        }
+    }
+
+    // 顯示醫療數值
+    function displayMedicalValues(medicalValues) {
+        const container = document.getElementById('medicalValuesList');
+        container.innerHTML = '';
+        
+        medicalValues.forEach((item) => {
+            const div = document.createElement('div');
+            div.className = 'medical-value-item';
+            div.onclick = (e) => {
+                // 如果點擊的是 span (數值標籤) 或 div.model (型號區域) 或 btn-resend，不觸發模態視窗
+                if (e.target.tagName === 'SPAN' || e.target.parentElement.tagName === 'SPAN' || 
+                    e.target.closest('.model-selector') || e.target.closest('.btn-resend') ||
+                    e.target.closest('.quality-marker') || e.target.closest('.gt-compare-wrap')) return;
+                showImageModal(item);
+            };
+            
+            const gtAnnotation = groundTruthAnnotations[item.id];
+            if (gtAnnotation && gtAnnotation.status === 'extra_device') {
+                div.classList.add('is-extra-detection');
+            }
+            let valuesHtml = '';
+            if (item.medical_values && Object.keys(item.medical_values).length > 0) {
+                valuesHtml = Object.entries(item.medical_values)
+                    .map(([key, value]) => {
+                        const correctedValue = item.corrected_medical_values[key];
+                        const hasCorrection = correctedValue !== undefined && correctedValue !== null;
+                        const gtField = gtAnnotation && gtAnnotation.fields ? gtAnnotation.fields[key] : null;
+                        const gtStatus = gtField ? gtField.status : null;
+                        const gtClass = gtStatus === 'wrong' ? 'gt-wrong' : (gtStatus === 'correct' ? 'gt-correct' : '');
+                        const gtHint = gtStatus === 'wrong'
+                            ? `\nGround Truth：${formatGtValue(gtField.expected)}`
+                            : (gtStatus === 'correct' ? '\n與 Ground Truth 一致' : '');
+                        
+                        return `
+                            <span class="${gtClass}"
+                                  onclick="promptCorrection('${item.id}', '${key}', '${value}', event)" 
+                                  oncontextmenu="undoValueCorrection('${item.id}', '${key}', event)"
+                                  title="左鍵：訂正數值\n右鍵：撤銷訂正${escapeHtml(gtHint).replace(/"/g, '&quot;')}">
+                                ${key}: 
+                                <span class="${hasCorrection ? 'original-text' : ''}">${value}</span>
+                                ${hasCorrection ? `<span class="corrected-text">${correctedValue}</span>` : ''}
+                            </span>`;
+                    })
+                    .join('');
+            } else {
+                valuesHtml = '<div style="color: #888; font-style: italic; padding: 5px;">⚠️ 未抓取到數值</div>';
+            }
+            
+            const screenImageHtml = item.screen_image_url ?
+                `<img src="${item.screen_image_url}" alt="螢幕圖片" loading="lazy">` : '';
+            const hasDistinctVlmPreview = item.screen_image_url_for_vlm && item.screen_image_url_for_vlm !== item.screen_image_url;
+            const vlmScreenImageHtml = hasDistinctVlmPreview
+                ? `<div style="margin-top: 8px;">
+                    <div style="font-size: 0.8em; color: #555; margin-bottom: 4px;">🧠 VLM 輸入圖</div>
+                    <img src="${item.screen_image_url_for_vlm}" alt="VLM 輸入螢幕圖片" loading="lazy">
+                </div>`
+                : '';
+            
+            const timeSeconds = item.time_seconds || 0;
+            const minutes = Math.floor(timeSeconds / 60);
+            const seconds = timeSeconds % 60;
+            
+            const hasModelCorrection = item.corrected_model !== undefined && item.corrected_model !== null;
+            const qualityHtml = `
+                <div class="quality-marker">
+                    <label onclick="event.stopPropagation()">
+                        <input type="checkbox"
+                               ${item.has_glare ? 'checked' : ''}
+                               onchange="toggleQualityMark('${item.id}', 'has_glare', this.checked, event)">
+                        ☀️ 有反光
+                    </label>
+                    <label onclick="event.stopPropagation()">
+                        <input type="checkbox"
+                               ${item.has_occlusion ? 'checked' : ''}
+                               onchange="toggleQualityMark('${item.id}', 'has_occlusion', this.checked, event)">
+                        🧱 有遮擋
+                    </label>
+                    <label onclick="event.stopPropagation()">
+                        <input type="checkbox"
+                               ${item.has_blur ? 'checked' : ''}
+                               onchange="toggleQualityMark('${item.id}', 'has_blur', this.checked, event)">
+                        🌫️ 畫面模糊
+                    </label>
+                    <span style="flex-basis: 100%; height: 0; margin: 0;"></span>
+                    <label onclick="event.stopPropagation()">
+                        <input type="checkbox"
+                               ${item.has_no_screen ? 'checked' : ''}
+                               onchange="toggleQualityMark('${item.id}', 'has_no_screen', this.checked, event)">
+                        📵 無畫面
+                    </label>
+                    <label onclick="event.stopPropagation()">
+                        <input type="checkbox"
+                               ${item.has_unknown_device ? 'checked' : ''}
+                               onchange="toggleQualityMark('${item.id}', 'has_unknown_device', this.checked, event)">
+                        ❓ 未知儀器
+                    </label>
+                    <label onclick="event.stopPropagation()">
+                        <input type="checkbox"
+                               ${item.has_other ? 'checked' : ''}
+                               onchange="toggleQualityMark('${item.id}', 'has_other', this.checked, event)">
+                        📌 其他
+                    </label>
+                    <input type="text" class="quality-note-input"
+                           value="${escapeHtml(item.quality_note || '').replace(/"/g, '&quot;')}"
+                           placeholder="📝 註記..."
+                           onclick="event.stopPropagation()"
+                           onkeydown="if (event.key === 'Enter') this.blur()"
+                           onchange="saveQualityNote('${item.id}', this, event)"
+                           style="flex: 1 1 100%; min-width: 150px; padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.85em;">
+                </div>
+            `;
+            
+            // 時間顯示邏輯
+            let timeDisplay = '';
+            
+            // 嘗試判斷是否為串流資料：
+            // 1. 如果有 analyzed_at
+            // 2. 且 (time_seconds 很大 或是 剛好是 0 且 analyzed_at 很新)
+            // 這裡我們採用一個混合顯示策略：如果有 analyzed_at 就優先顯示日期時間
+            
+            if (item.analyzed_at) {
+                const dateObj = new Date(item.analyzed_at);
+                // 格式化為：YYYY/MM/DD HH:mm:ss
+                const dateStr = dateObj.toLocaleString('zh-TW', {
+                    hour12: false,
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                
+                // 顯示：🕒 2026/02/05 18:00:05 (相對 05:30)
+                timeDisplay = `🕒 ${dateStr} <span style="font-size:0.8em; color:#888;">(相對 ${minutes}:${seconds.toString().padStart(2, '0')})</span>`;
+            } else {
+                // 舊資料或手動上傳無 analyzed_at：顯示相對時間
+                timeDisplay = `⏱️ 相對時間 ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }
+
+            div.innerHTML = `
+                <div class="card-header">
+                    <h3 style="font-size: 1.1em; line-height: 1.4;">
+                        ${timeDisplay}<br>
+                        <span style="font-size: 0.9em; color: #555;">📺 螢幕 ${item.screen_number}</span>
+                    </h3>
+                    <button class="btn-resend" onclick="resendAnalysis('${item.id}', '${item.screen_image_url}', event)">
+                        🔄 使用 ${currentModel} 重新分析
+                    </button>
+                </div>
+                ${screenImageHtml}
+                ${vlmScreenImageHtml}
+                <div class="values">${valuesHtml}</div>
+                <div class="model model-selector" 
+                     onclick="promptModelCorrection('${item.id}', '${item.model}', event)" 
+                     oncontextmenu="undoModelCorrection('${item.id}', event)"
+                     title="左鍵：訂正型號\n右鍵：撤銷訂正">
+                    設備型號: 
+                    <span class="${hasModelCorrection ? 'original-text' : ''}">${item.model}</span>
+                    ${hasModelCorrection ? `<span class="corrected-text">${item.corrected_model}</span>` : ''}
+                </div>
+                ${renderGroundTruthComparison(item, gtAnnotation)}
+                ${qualityHtml}
+                ${item.is_resent ? `<div style="margin-top:5px; display:flex; gap:8px; justify-content:flex-end; align-items:center;">
+                    <span class="new-result-tag">✨ 最新重送結果 (未存檔)</span>
+                    ${item.pending_reanalysis ? `<button class="btn-save-reanalysis" onclick="saveReanalysis('${item.id}', event)">💾 儲存此結果</button>` : ''}
+                </div>` : ''}
+            `;
+            
+            container.appendChild(div);
+        });
+    }
+
+    function refreshMedicalValuesDisplay() {
+        const showOnlyCorrected = document.getElementById('showCorrectedOnly').checked;
+        if (!showOnlyCorrected) {
+            displayMedicalValues(medicalValuesData);
+            return;
+        }
+        displayMedicalValues(medicalValuesData.filter(item => {
+            const hasValueCorrection = item.corrected_medical_values &&
+                Object.values(item.corrected_medical_values).some(
+                    value => value !== undefined && value !== null && value !== ''
+                );
+            const hasModelCorrection = item.corrected_model !== undefined &&
+                item.corrected_model !== null &&
+                item.corrected_model !== '';
+            return hasValueCorrection || hasModelCorrection;
+        }));
+    }
+
+    // 訂正型號
+    async function promptModelCorrection(analysisId, originalModel, event) {
+        event.stopPropagation();
+        currentCorrectingAnalysisId = analysisId;
+        
+        try {
+            // 先獲取模板清單
+            const responseTemplates = await fetch('/api/templates');
+            const dataTemplates = await responseTemplates.json();
+            
+            if (!dataTemplates.success) throw new Error('獲取型號清單失敗');
+            
+            const select = document.getElementById('modelSelect');
+            select.innerHTML = ''; // 清空舊選項
+            
+            dataTemplates.templates.forEach(templateFile => {
+                const modelName = templateFile.replace('.txt', '');
+                const option = document.createElement('option');
+                option.value = modelName;
+                option.textContent = modelName;
+                // 如果是原始型號或目前的訂正型號，則選中
+                const currentItem = medicalValuesData.find(i => i.id === analysisId);
+                const currentModel = currentItem.corrected_model || currentItem.model;
+                if (modelName === currentModel) option.selected = true;
+                select.appendChild(option);
+            });
+            
+            document.getElementById('modelModal').style.display = 'block';
+        } catch (error) {
+            alert('發生錯誤: ' + error.message);
+        }
+    }
+
+    // 關閉型號訂正視窗
+    function closeModelModal() {
+        document.getElementById('modelModal').style.display = 'none';
+        currentCorrectingAnalysisId = null;
+    }
+
+    // 儲存型號訂正
+    async function saveModelCorrection() {
+        if (!currentCorrectingAnalysisId) return;
+        
+        const selectedModel = document.getElementById('modelSelect').value;
+        
+        try {
+            const response = await fetch('/api/mongodb/correct_model/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    analysis_id: currentCorrectingAnalysisId,
+                    model: selectedModel
+                })
+            });
+            
+            const data = await response.json();
+            if (data.success) {
+                const item = medicalValuesData.find(i => i.id === currentCorrectingAnalysisId);
+                if (item) {
+                    item.corrected_model = selectedModel;
+                    refreshMedicalValuesDisplay();
+                    reloadGroundTruthIfSelf();
+                    loadCorrectionStats(sessionId);
+                    loadDeviceErrorRateStats(sessionId); // 新增：型號訂正後重新載入設備統計
+                }
+                closeModelModal();
+            } else {
+                alert('型號訂正失敗: ' + data.error);
+            }
+        } catch (error) {
+            alert('發生錯誤: ' + error.message);
+        }
+    }
+
+    // 撤銷數值訂正
+    async function undoValueCorrection(analysisId, key, event) {
+        event.preventDefault(); // 阻止右鍵選單
+        if (!confirm(`確定要撤銷 ${key} 的訂正，恢復為原始辨識值嗎？`)) return;
+        
+        try {
+            const response = await fetch('/api/mongodb/undo_value_correction/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ analysis_id: analysisId, key: key })
+            });
+            const data = await response.json();
+            if (data.success) {
+                const item = medicalValuesData.find(i => i.id === analysisId);
+                if (item && item.corrected_medical_values) {
+                    delete item.corrected_medical_values[key];
+                    refreshMedicalValuesDisplay();
+                    reloadGroundTruthIfSelf();
+                    loadCorrectionStats(sessionId);
+                    loadDeviceErrorRateStats(sessionId);
+                }
+            }
+        } catch (error) {
+            alert('撤銷失敗: ' + error.message);
+        }
+    }
+
+    // 撤銷型號訂正
+    async function undoModelCorrection(analysisId, event) {
+        event.preventDefault(); // 阻止右鍵選單
+        if (!confirm(`確定要撤銷型號訂正，恢復為原始辨識型號嗎？`)) return;
+        
+        try {
+            const response = await fetch('/api/mongodb/undo_model_correction/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ analysis_id: analysisId })
+            });
+            const data = await response.json();
+            if (data.success) {
+                const item = medicalValuesData.find(i => i.id === analysisId);
+                if (item) {
+                    delete item.corrected_model;
+                    refreshMedicalValuesDisplay();
+                    reloadGroundTruthIfSelf();
+                    loadCorrectionStats(sessionId);
+                    loadDeviceErrorRateStats(sessionId);
+                }
+            }
+        } catch (error) {
+            alert('撤銷失敗: ' + error.message);
+        }
+    }
+
+    const QUALITY_FLAG_FIELDS = [
+        'has_glare', 'has_occlusion', 'has_blur',
+        'has_no_screen', 'has_unknown_device', 'has_other'
+    ];
+
+    async function toggleQualityMark(analysisId, field, checked, event) {
+        event.stopPropagation();
+        const item = medicalValuesData.find(i => i.id === analysisId);
+        if (!item) return;
+        if (!QUALITY_FLAG_FIELDS.includes(field)) return;
+
+        const previousFlags = {};
+        QUALITY_FLAG_FIELDS.forEach(f => { previousFlags[f] = !!item[f]; });
+
+        item[field] = checked;
+
+        const rollback = () => {
+            QUALITY_FLAG_FIELDS.forEach(f => { item[f] = previousFlags[f]; });
+            refreshMedicalValuesDisplay();
+        };
+
+        try {
+            const payload = { analysis_id: analysisId };
+            QUALITY_FLAG_FIELDS.forEach(f => { payload[f] = !!item[f]; });
+            const response = await fetch('/api/mongodb/mark_quality/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            if (!data.success) {
+                rollback();
+                alert('更新畫面品質標註失敗: ' + (data.error || '未知錯誤'));
+            } else if (data.propagated_count > 0) {
+                showDetailsAlert(`✅ 品質標記已同步到同影片其他 Session 的 ${data.propagated_count} 筆畫面（此為標準答案 Session）`, 'info');
+            }
+        } catch (error) {
+            rollback();
+            alert('更新畫面品質標註失敗: ' + error.message);
+        }
+    }
+
+    async function saveQualityNote(analysisId, inputEl, event) {
+        if (event) event.stopPropagation();
+        const item = medicalValuesData.find(i => i.id === analysisId);
+        if (!item) return;
+
+        const newNote = inputEl.value.trim();
+        const previousNote = item.quality_note || '';
+        if (newNote === previousNote) return;
+
+        item.quality_note = newNote;
+
+        try {
+            const response = await fetch('/api/mongodb/mark_quality/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    analysis_id: analysisId,
+                    quality_note: newNote
+                })
+            });
+
+            const data = await response.json();
+            if (!data.success) {
+                item.quality_note = previousNote;
+                inputEl.value = previousNote;
+                alert('更新註記失敗: ' + (data.error || '未知錯誤'));
+            } else if (data.propagated_count > 0) {
+                showDetailsAlert(`✅ 註記已同步到同影片其他 Session 的 ${data.propagated_count} 筆畫面（此為標準答案 Session）`, 'info');
+            }
+        } catch (error) {
+            item.quality_note = previousNote;
+            inputEl.value = previousNote;
+            alert('更新註記失敗: ' + error.message);
+        }
+    }
+
+    // 訂正數據
+    async function promptCorrection(analysisId, key, originalValue, event) {
+        event.stopPropagation();
+        
+        const newValue = prompt(`請輸入 ${key} 的正確數值 (原始值: ${originalValue}):`);
+        
+        if (newValue !== null && newValue.trim() !== "") {
+            try {
+                const response = await fetch('/api/mongodb/correct_value/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        analysis_id: analysisId,
+                        key: key,
+                        value: newValue.trim()
+                    })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    // 局部更新數據並重新渲染
+                    const item = medicalValuesData.find(i => i.id === analysisId);
+                    if (item) {
+                        item.corrected_medical_values[key] = newValue.trim();
+                        refreshMedicalValuesDisplay();
+                        reloadGroundTruthIfSelf();
+                        loadCorrectionStats(sessionId);
+                        loadDeviceErrorRateStats(sessionId); // 新增：訂正後重新載入設備統計
+                    }
+                } else {
+                    alert('訂正失敗: ' + result.error);
+                }
+            } catch (error) {
+                alert('發送訂正請求時發生錯誤: ' + error.message);
+            }
+        }
+    }
+
+    // 重新傳送給 GPT 分析 (單張分析不存檔)
+    async function resendAnalysis(itemId, imageUrl, event) {
+        event.stopPropagation(); // 阻止冒泡，避免打開圖片大圖
+        
+        // 單張分析不存檔，移除覆蓋警告
+        // if (!confirm(`確定要使用 ${currentModel} 重新分析此畫面嗎？\n注意：這將會覆蓋當前模型的分析結果。`)) return;
+        
+        const btn = event.currentTarget;
+        const apiKey = requireApiKeyForCurrentModel();
+        if (apiKey === null) return;
+
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⏳ 分析中...';
+        btn.disabled = true;
+        
+        try {
+            // 找到對應的資料項目以獲取 frame_result_id 等資訊
+            const item = medicalValuesData.find(i => i.id === itemId);
+            if (!item) throw new Error('找不到對應的資料項目');
+            
+            // 為了讓後端能找到正確的檔案，我們需要傳遞原始的 screen_image_path
+            // 如果前端的 URL 是 ./analysis/xxx，我們需要轉回原本的路徑
+            let imagePath = item.screen_image_path;
+            if (!imagePath && item.screen_image_path_for_vlm) {
+                imagePath = item.screen_image_path_for_vlm;
+            }
+            if (!imagePath && imageUrl) {
+                imagePath = imageUrl;
+            }
+            
+            const response = await fetch('/api/reanalyze_image', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    image_path: imagePath,
+                    model: currentModel,
+                    provider: providerForModel(currentModel),
+                    api_key: apiKey,
+                    frame_result_id: item.frame_result_id,
+                    original_screen_number: item.original_screen_number,
+                    screen_number: item.screen_number,
+                    save_to_db: false
+                })
+            });
+
+            const data = await response.json();
+            
+            if (data.success && data.result) {
+                // 獲取新結果中的醫療數值
+                const newMedicalValues = data.result.medical_values || {};
+                const newModel = data.result.model || 'unknown';
+                
+                // 直接更新本地資料陣列，而不重新讀取資料庫
+                const itemIndex = medicalValuesData.findIndex(i => i.id === itemId);
+                if (itemIndex !== -1) {
+                    medicalValuesData[itemIndex].medical_values = newMedicalValues;
+                    medicalValuesData[itemIndex].model = newModel;
+                    medicalValuesData[itemIndex].is_resent = true; // 標記為已重送分析
+                    // 暫存完整結果與使用的模型，供「儲存此結果」按鈕存回資料庫
+                    medicalValuesData[itemIndex].pending_reanalysis = data;
+                    medicalValuesData[itemIndex].pending_reanalysis_model = currentModel;
+
+                    // 重新渲染畫面
+                    refreshMedicalValuesDisplay();
+                    loadCorrectionStats(sessionId);
+                }
+                
+                // 提示使用者
+                console.log('單張影像重新分析成功 (未存檔):', data.result);
+            } else {
+                alert('分析失敗: ' + (data.error || '無法解析結果'));
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('發生錯誤: ' + error.message);
+        } finally {
+            // 如果按鈕還存在 (沒有被重新渲染掉)，則恢復狀態
+            if (btn && document.body.contains(btn)) {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+    }
+
+    // 把剛才重新分析的結果存回資料庫（不重跑 LLM）
+    async function saveReanalysis(itemId, event) {
+        event.stopPropagation();
+        const item = medicalValuesData.find(i => i.id === itemId);
+        if (!item || !item.pending_reanalysis) return;
+
+        const btn = event.currentTarget;
+        btn.disabled = true;
+        btn.textContent = '💾 儲存中...';
+
+        try {
+            const response = await fetch('/api/mongodb/save_reanalysis/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    frame_result_id: item.frame_result_id,
+                    original_screen_number: item.original_screen_number,
+                    screen_number: item.screen_number,
+                    image_path: item.screen_image_path || item.screen_image_path_for_vlm || '',
+                    analysis_result: item.pending_reanalysis,
+                    llm_model: item.pending_reanalysis_model || currentModel
+                })
+            });
+            const data = await response.json();
+            if (!data.success) throw new Error(data.error || '未知錯誤');
+
+            delete item.pending_reanalysis;
+            delete item.pending_reanalysis_model;
+            item.is_resent = false;
+            showDetailsAlert('✅ 重新分析結果已儲存至資料庫', 'success');
+            await loadMedicalValues(sessionId, currentModel, currentPage);
+        } catch (error) {
+            alert('儲存失敗: ' + error.message);
+            if (btn && document.body.contains(btn)) {
+                btn.disabled = false;
+                btn.textContent = '💾 儲存此結果';
+            }
+        }
+    }
+
+    function getHistogramValueTypes() {
+        const valueTypes = new Set();
+        histogramData.forEach(item => {
+            Object.keys(item.medical_values || {}).forEach(key => valueTypes.add(key));
+        });
+        return [...valueTypes];
+    }
+
+    function getSortedTimelineBuckets() {
+        const timeGroups = new Map();
+        histogramData.forEach((item, index) => {
+            const key = item.analyzed_at || `unknown-${index}`;
+            if (!timeGroups.has(key)) {
+                timeGroups.set(key, []);
+            }
+            timeGroups.get(key).push(item);
+        });
+
+        return [...timeGroups.entries()].sort(
+            (a, b) => getChartSortTime(a[1]) - getChartSortTime(b[1])
+        );
+    }
+
+    function updateHistogramTimelineControls(resetStart = false) {
+        const controls = document.getElementById('histogramTimelineControls');
+        const slider = document.getElementById('histogramTimelineSlider');
+        const rangeLabel = document.getElementById('histogramTimelineRangeLabel');
+        const windowSizeSelect = document.getElementById('histogramWindowSizeSelect');
+        const totalPoints = getSortedTimelineBuckets().length;
+
+        if (totalPoints === 0) {
+            controls.style.display = 'none';
+            return;
+        }
+
+        controls.style.display = 'flex';
+        histogramWindowSize = parseInt(windowSizeSelect.value, 10) || 60;
+        histogramWindowSize = Math.min(histogramWindowSize, totalPoints);
+
+        if (resetStart) {
+            histogramWindowStart = 0;
+        }
+
+        const maxStart = Math.max(totalPoints - histogramWindowSize, 0);
+        histogramWindowStart = Math.min(histogramWindowStart, maxStart);
+
+        slider.max = String(maxStart);
+        slider.value = String(histogramWindowStart);
+        slider.disabled = maxStart === 0;
+
+        const startIndex = histogramWindowStart + 1;
+        const endIndex = Math.min(histogramWindowStart + histogramWindowSize, totalPoints);
+        rangeLabel.textContent = `顯示區間：${startIndex}-${endIndex} / ${totalPoints}`;
+    }
+
+    function getVisibleDataPoints(dataPoints) {
+        if (!Array.isArray(dataPoints) || dataPoints.length === 0) {
+            return [];
+        }
+
+        if (dataPoints.length <= histogramWindowSize) {
+            return dataPoints;
+        }
+
+        const maxStart = Math.max(dataPoints.length - histogramWindowSize, 0);
+        const safeStart = Math.min(histogramWindowStart, maxStart);
+        return dataPoints.slice(safeStart, safeStart + histogramWindowSize);
+    }
+
+    function onHistogramTimelineChange() {
+        const slider = document.getElementById('histogramTimelineSlider');
+        histogramWindowStart = parseInt(slider.value, 10) || 0;
+        updateHistogramTimelineControls(false);
+        generateHistograms(false);
+        if (currentHoverValueType) {
+            showHoverChart(currentHoverValueType);
+        }
+    }
+
+    function onHistogramWindowSizeChange() {
+        updateHistogramTimelineControls(false);
+        generateHistograms(false);
+        if (currentHoverValueType) {
+            showHoverChart(currentHoverValueType);
+        }
+    }
+
+    // 切換 histogram 顯示
+    async function toggleHistograms() {
+        const checkbox = document.getElementById('showHistogram');
+        const section = document.getElementById('histogramsSection');
+        
+        if (checkbox.checked) {
+            section.classList.add('visible');
+            try {
+                if (await loadHistogramData()) {
+                    generateHistograms(true);
+                }
+            } catch (error) {
+                showHistogramMessage('圖表資料載入失敗：' + error.message);
+            }
+        } else {
+            section.classList.remove('visible');
+        }
+    }
+
+    // 切換顯示僅有訂正的數據
+    function toggleCorrectedOnly() {
+        refreshMedicalValuesDisplay();
+    }
+
+    // 生成 histograms
+    function generateHistograms(resetTimeline = false) {
+        const grid = document.getElementById('histogramGrid');
+        updateHistogramTimelineControls(resetTimeline);
+        
+        // 清除舊的圖表實例
+        histogramCharts.forEach(chart => chart.destroy());
+        histogramCharts.clear();
+        grid.innerHTML = '';
+        
+        const valueTypes = getHistogramValueTypes();
+        let renderedChartCount = 0;
+        
+        // 為每種數值類型生成 histogram
+        valueTypes.forEach((valueType, index) => {
+            const chartData = prepareChartData(valueType);
+            if (chartData.length === 0) {
+                return;
+            }
+
+            const card = document.createElement('div');
+            card.className = 'histogram-card';
+            card.style.cursor = 'zoom-in';
+            
+            // 點擊圖表後放大
+            card.onclick = () => showHoverChart(valueType);
+            
+            // 使用更安全的 ID 生成方式：替換所有非字母數字字符為連字符
+            const canvasId = `chart-${valueType.replace(/[^a-zA-Z0-9]/g, '-')}-${index}`;
+            
+            // canvas 尺寸由具有固定高度的父容器控制。
+            const canvas = document.createElement('canvas');
+            canvas.id = canvasId;
+            canvas.className = 'histogram-chart';
+
+            const canvasWrapper = document.createElement('div');
+            canvasWrapper.className = 'histogram-canvas-wrapper';
+            canvasWrapper.appendChild(canvas);
+            
+            const title = document.createElement('h4');
+            title.textContent = valueType;
+            
+            card.appendChild(title);
+            card.appendChild(canvasWrapper);
+            grid.appendChild(card);
+
+            // 立即創建圖表
+            createHistogramChart(canvasId, valueType, chartData);
+            renderedChartCount++;
+        });
+
+        if (renderedChartCount === 0) {
+            const emptyState = document.createElement('div');
+            emptyState.className = 'histogram-empty-state';
+            emptyState.textContent = '目前頁面沒有可繪製的數值資料';
+            grid.appendChild(emptyState);
+            document.getElementById('histogramTimelineControls').style.display = 'none';
+        }
+    }
+
+    // 顯示放大圖表模態視窗
+    function showHoverChart(valueType) {
+        const overlay = document.getElementById('hoverChartOverlay');
+        const canvas = document.getElementById('hoverChartCanvas');
+        const title = document.getElementById('hoverChartTitle');
+        currentHoverValueType = valueType;
+        
+        overlay.style.display = 'block';
+        const totalPoints = getSortedTimelineBuckets().length;
+        const startIndex = histogramWindowStart + 1;
+        const endIndex = Math.min(histogramWindowStart + histogramWindowSize, totalPoints);
+        title.innerHTML = `🔍 詳細趨勢：<strong>${valueType}</strong> <span style="font-size:0.8em;color:#64748b;">(${startIndex}-${endIndex} / ${totalPoints})</span>`;
+        
+        const dataPoints = getVisibleDataPoints(prepareChartData(valueType));
+        if (dataPoints.length === 0) {
+            return;
+        }
+        
+        if (hoverChartInstance) {
+            hoverChartInstance.destroy();
+        }
+        
+        hoverChartInstance = new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: dataPoints.map(d => d.time),
+                datasets: [{
+                    label: valueType,
+                    data: dataPoints.map(d => d.value),
+                    backgroundColor: dataPoints.map(d => d.isCorrected ? 'rgba(211, 47, 47, 0.8)' : 'rgba(79, 172, 254, 0.7)'),
+                    borderColor: dataPoints.map(d => d.isCorrected ? 'rgba(211, 47, 47, 1)' : 'rgba(79, 172, 254, 1)'),
+                    borderWidth: 1,
+                    barThickness: 'flex', // 放大版自動分配寬度
+                    maxBarThickness: 40
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 200 // 快速顯示
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                const dataItem = dataPoints[context.dataIndex];
+                                let labels = [`AI 辨識值: ${context.parsed.y}`];
+                                if (dataItem.isCorrected) {
+                                    labels.push(`❌ 修正為: ${dataItem.correctedValue}`);
+                                }
+                                return labels;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            autoSkip: false, // 在放大版中強制顯示所有時間點
+                            maxRotation: 90,
+                            minRotation: 90,
+                            font: { size: 10 }
+                        },
+                        title: {
+                            display: true,
+                            text: usesRealTimeForChart() ? '時間 (時:分:秒)' : '時間 (分:秒)'
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: '數值' }
+                    }
+                }
+            }
+        });
+    }
+
+    function hideHoverChart() {
+        document.getElementById('hoverChartOverlay').style.display = 'none';
+        currentHoverValueType = null;
+        if (hoverChartInstance) {
+            hoverChartInstance.destroy();
+            hoverChartInstance = null;
+        }
+    }
+
+    function usesRealTimeForChart() {
+        return histogramData.some(item => item.analyzed_at);
+    }
+
+    function formatChartTimeLabel(item) {
+        if (item && item.analyzed_at) {
+            const dateObj = new Date(item.analyzed_at);
+            return dateObj.toLocaleTimeString('zh-TW', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+        return '時間未知';
+    }
+
+    function getChartSortTime(itemsAtTime) {
+        const withRealTime = itemsAtTime.find(item => item.analyzed_at);
+        if (withRealTime) {
+            return new Date(withRealTime.analyzed_at).getTime();
+        }
+        return 0;
+    }
+
+    // 準備圖表資料
+    function prepareChartData(valueType) {
+        const dataPoints = [];
+        const sortedTimeBuckets = getSortedTimelineBuckets();
+        
+        sortedTimeBuckets.forEach(([t, itemsAtTime]) => {
+            const refItem = itemsAtTime.find(item => item.analyzed_at) || itemsAtTime[0];
+            const timeLabel = formatChartTimeLabel(refItem);
+            
+            // 先排除 null、undefined、空字串，再只保留有限數字。
+            let numericValue = null;
+            const foundItem = itemsAtTime.find(item => {
+                const rawValue = item.medical_values?.[valueType];
+                if (
+                    rawValue === null ||
+                    rawValue === undefined ||
+                    (typeof rawValue === 'string' && rawValue.trim() === '')
+                ) {
+                    return false;
+                }
+                const convertedValue = Number(rawValue);
+                if (!Number.isFinite(convertedValue)) {
+                    return false;
+                }
+                numericValue = convertedValue;
+                return true;
+            });
+
+            if (foundItem) {
+                const correctedValue = foundItem.corrected_medical_values ? foundItem.corrected_medical_values[valueType] : null;
+                
+                // 判斷是否為訂正項 (代表 AI 原本辨識的是錯的)
+                const isCorrected = correctedValue !== undefined && correctedValue !== null && correctedValue !== "";
+                
+                dataPoints.push({
+                    time: timeLabel,
+                    value: numericValue,
+                    isCorrected: isCorrected,
+                    correctedValue: correctedValue, // 記錄訂正後的正確值供 tooltip 顯示
+                    timeSeconds: t
+                });
+            }
+        });
+        
+        return dataPoints;
+    }
+
+    // 創建 histogram 圖表
+    function createHistogramChart(canvasId, valueType, dataPoints) {
+        const ctx = document.getElementById(canvasId);
+        if (!ctx) {
+            console.error('Canvas element not found:', canvasId);
+            return;
+        }
+
+        const visiblePoints = getVisibleDataPoints(dataPoints);
+        
+        // 檢查是否已經存在圖表實例，如果存在則先銷毀
+        if (histogramCharts.has(canvasId)) {
+            histogramCharts.get(canvasId).destroy();
+            histogramCharts.delete(canvasId);
+        }
+        
+        // 設定顏色：AI 辨識錯誤 (有訂正過) 的顯示紅色，正常的顯示藍色
+        const backgroundColors = visiblePoints.map(d => d.isCorrected ? 'rgba(211, 47, 47, 0.7)' : 'rgba(79, 172, 254, 0.6)');
+        const borderColors = visiblePoints.map(d => d.isCorrected ? 'rgba(211, 47, 47, 1)' : 'rgba(79, 172, 254, 1)');
+        
+        // 儲存圖表實例以便後續管理
+        const chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: visiblePoints.map(d => d.time),
+                datasets: [{
+                    label: valueType,
+                    data: visiblePoints.map(d => d.value),
+                    backgroundColor: backgroundColors,
+                    borderColor: borderColors,
+                    borderWidth: 1,
+                    barThickness: 20,
+                    maxBarThickness: 25
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            font: {
+                                size: 11
+                            },
+                            padding: 10
+                        }
+                    },
+                    tooltip: {
+                        bodyFont: {
+                            size: 11
+                        },
+                        titleFont: {
+                            size: 12
+                        },
+                        callbacks: {
+                            label: function(context) {
+                                const dataItem = visiblePoints[context.dataIndex];
+                                let labels = [`AI 辨識值: ${context.parsed.y}`];
+                                if (dataItem.isCorrected) {
+                                    labels.push(`❌ 此值錯誤，正確值應為: ${dataItem.correctedValue}`);
+                                }
+                                return labels;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            font: {
+                                size: 10
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: '數值 (AI 辨識結果)',
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            font: {
+                                size: 9
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: usesRealTimeForChart() ? '時間 (時:分:秒)' : '時間 (分:秒)',
+                            font: {
+                                size: 11
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        histogramCharts.set(canvasId, chart);
+    }
+
+    // 顯示圖片模態視窗
+    function showImageModal(item) {
+        const modal = document.getElementById('imageModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalContent = document.getElementById('modalContent');
+        
+        const timeSeconds = item.time_seconds || 0;
+        const minutes = Math.floor(timeSeconds / 60);
+        const seconds = timeSeconds % 60;
+        
+        let timeDisplay = '';
+        if (item.analyzed_at) {
+            const dateObj = new Date(item.analyzed_at);
+            timeDisplay = dateObj.toLocaleString('zh-TW', { hour12: false });
+        } else {
+            timeDisplay = `時間 ${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        modalTitle.textContent = `${timeDisplay} - 螢幕 ${item.screen_number}`;
+        
+        const valuesHtml = Object.entries(item.medical_values)
+            .map(([key, value]) => {
+                const correctedValue = item.corrected_medical_values[key];
+                const hasCorrection = correctedValue !== undefined && correctedValue !== null;
+                return `
+                    <p>
+                        <strong>${key}:</strong> 
+                        <span class="${hasCorrection ? 'original-text' : ''}">${value}</span>
+                        ${hasCorrection ? `<span class="corrected-text">${correctedValue}</span>` : ''}
+                    </p>`;
+            })
+            .join('');
+        
+        modalContent.innerHTML = `
+            <h3>原始畫面：</h3>
+            <img src="${item.frame_image_url}" alt="原始畫面" loading="lazy">
+            <h3>檢測到的螢幕：</h3>
+            <img src="${item.screen_image_url}" alt="螢幕畫面" loading="lazy">
+            ${item.screen_image_url_for_vlm && item.screen_image_url_for_vlm !== item.screen_image_url ? `
+                <h3>VLM 實際輸入圖：</h3>
+                <img src="${item.screen_image_url_for_vlm}" alt="VLM 輸入螢幕畫面" loading="lazy">
+            ` : ''}
+            <h3>醫療數值：</h3>
+            ${valuesHtml}
+            <p><strong>設備型號:</strong> ${item.model}</p>
+        `;
+        
+        modal.style.display = 'block';
+    }
+
+    // 顯示錯誤
+    function showError(message) {
+        const contentArea = document.getElementById('contentArea');
+        contentArea.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-state-icon" style="font-size: 4em; opacity: 0.5;">⚠️</div>
+                <h3>載入失敗</h3>
+                <p>${message}</p>
+                <p style="margin-top: 15px;">
+                    <a href="${getDatabaseBackUrl()}" class="btn">返回資料庫列表</a>
+                </p>
+            </div>
+        `;
+        contentArea.style.display = 'block';
+    }
+
+    // 模態視窗關閉
+    document.querySelector('.close').addEventListener('click', function() {
+        document.getElementById('imageModal').style.display = 'none';
+    });
+
+    // 放大圖表關閉按鈕
+    const hoverChartCloseBtn = document.getElementById('hoverChartCloseBtn');
+    if (hoverChartCloseBtn) {
+        hoverChartCloseBtn.addEventListener('click', hideHoverChart);
+    }
+
+    window.addEventListener('click', function(event) {
+        const modal = document.getElementById('imageModal');
+        if (event.target === modal) {
+            modal.style.display = 'none';
+        }
+        
+        const chartOverlay = document.getElementById('hoverChartOverlay');
+        if (event.target === chartOverlay) {
+            hideHoverChart();
+        }
+    });
+
+</script>
+{% endblock %}

@@ -1,0 +1,21 @@
+{
+  "version": "2026-09-28.1",
+  "note": "Regexes are matched case-insensitively with re.search against detected_model (or corrected_model when present). Families are tried in the listed order and the first match wins; no match -> 'unknown'. Models are tried in the listed order; no model match -> '<family>_other', or 'unknown' for the unknown family.",
+  "families": {
+    "invos": ["invos", "rso2", "somanetics", "medtronic"],
+    "osypka": ["osypka", "aesculon", "(?<![a-z])icon(?![a-z])", "rescucion", "electrical\\s*cardiometry", "hemodynamic\\s*monitor"],
+    "ventilator": ["dr(ä|a|ae)ger", "德爾格", "evita", "infinity", "(?<![a-z0-9])v\\s*[-_]?\\s*600(?!\\d)", "(?<![a-z0-9])c\\s*[-_]?\\s*500(?!\\d)", "servo", "呼吸[機器]", "ventilator", "babylog", "hamilton"],
+    "monitor": ["philips", "intelli\\s*-?\\s*vue", "(?<![a-z0-9])mp\\s*[-_]?\\s*30{1,2}(?!\\d)", "patient\\s*monitor", "飛利浦", "生理監視器"],
+    "unknown": ["^\\s*unknown\\s*$", "asus", "computer", "^\\s*$"]
+  },
+  "models": {
+    "philips_mp300": ["(?<![a-z0-9])mp\\s*[-_]?\\s*300(?!\\d)"],
+    "philips_mp30": ["(?<![a-z0-9])mp\\s*[-_]?\\s*30(?!\\d)"],
+    "invos_5100c": ["invos.*5100", "(?<!\\d)5100\\s*c"],
+    "osypka_aesculon": ["aesculon"],
+    "osypka_icon": ["(?<![a-z])icon(?![a-z])"],
+    "drager_v600": ["(?<![a-z0-9])v\\s*[-_]?\\s*600(?!\\d)"],
+    "drager_c500": ["(?<![a-z0-9])c\\s*[-_]?\\s*500(?!\\d)"],
+    "servo_u": ["servo\\s*[-_]?\\s*u(?![a-z])"]
+  }
+}

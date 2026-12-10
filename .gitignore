@@ -19,10 +19,14 @@ downloads/
 eggs/
 .eggs/
 lib/
+!helper-dashboard/frontend/lib/
+!helper-dashboard/frontend/lib/**
 lib64/
 parts/
 sdist/
 var/
+data/
+*.swp
 wheels/
 pip-wheel-metadata/
 share/python-wheels/
@@ -108,6 +112,7 @@ celerybeat.pid
 # Environments
 .env
 .venv
+.venv-mcp-stream/
 env/
 venv/
 ENV/
@@ -141,6 +146,46 @@ logs/
 
 grounding/config/configs
 grounding/version.py
-
+video_screen_analysis/
+uploads/
+datasets/
+test_frames/
+*.mkv
 vis/
 tmp/
+.aider*
+
+# Large files and databases
+Test_video/
+*.pth
+groundingdino_swint_ogc.pth
+mongodb_data/
+mongodb_data_backup_old/
+mongodb_data.bak.*/
+mediamtx
+mediamtx_v1.16.3_linux_arm64.tar.gz
+mongosh-2.1.1-linux-x64.tgz
+mongosh-2.1.1-linux-x64/
+
+
+
+# DevFix runtime worktrees (runtime scratch, never committed)
+.devfix-worktrees/
+
+# Runtime pid files
+*.pid
+
+# query_engine alias tables are source, not data (caught by the data/ rule above)
+!query_engine/nicu_qe/data/
+
+# 病房影像、影片與資料庫資料：一律不進 git
+test_monitoring_verification/
+medSample/
+/*.jpg
+/*.jpeg
+/*.png
+*.mp4
+*.avi
+*.mov
+*.wt
+*.bson
