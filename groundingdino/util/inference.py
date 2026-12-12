@@ -262,12 +262,12 @@ class Model:
 
     @staticmethod
     def phrases2classes(phrases: List[str], classes: List[str]) -> np.ndarray:
+        normalized = [name.lower().strip() for name in classes]
         class_ids = []
         for phrase in phrases:
-            for class_ in classes:
-                if class_ in phrase:
-                    class_ids.append(classes.index(class_))
-                    break
+            phrase = phrase.lower().strip()
+            if phrase in normalized:
+                class_ids.append(normalized.index(phrase))
             else:
-                class_ids.append(None)
+                class_ids.append(next((i for i, name in enumerate(normalized) if name and name in phrase), None))
         return np.array(class_ids)
